@@ -696,7 +696,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v15.0</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v16.0</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -734,6 +734,7 @@
       <button class="hud-btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="goToPortDistrict()">⚓ Порт</button>
       <button class="hud-btn" onclick="callPolice()">🚓 Полиция</button>
       <button class="hud-btn" onclick="callAmbulance()">🚑 Скорая</button>
+      <button class="hud-btn" style="border-color:#f97316;color:#fdba74;" onclick="callFireDept()">🚒 МЧС</button>
       <button class="hud-btn" onclick="openPhoneModal()">📲 Тел</button>
       <button class="hud-btn" onclick="togglePause()">☰</button>
     </div>
@@ -949,7 +950,10 @@
       </div>
     </div>
     <div class="tab-row">
-      <button class="tab-btn active" id="tab-biz-list" onclick="switchBizTab('LIST')">🏗️ Бизнесы (31 шт.)</button>
+      <button class="tab-btn active" id="tab-biz-list" onclick="bizFilterMode='ALL';switchBizTab('LIST')">🏗️ Все (31)</button>
+      <button class="tab-btn" onclick="bizFilterMode='OWNED';switchBizTab('LIST')">✅ Купленные</button>
+      <button class="tab-btn" onclick="bizFilterMode='FREE';switchBizTab('LIST')">🟡 Свободные</button>
+      <button class="tab-btn" onclick="bizFilterMode='PORT';switchBizTab('LIST')">⚓ Порт</button>
       <button class="tab-btn" id="tab-biz-mgr" onclick="switchBizTab('MANAGERS')">👔 Менеджеры (9 шт.)</button>
       <button class="tab-btn" id="tab-biz-rep" onclick="switchBizTab('REPORTS')">📋 Отчёты менеджеров</button>
     </div>
@@ -1509,7 +1513,14 @@ const career = {
   // === v13: МУЗЫКА, СЛУЧАЙНЫЕ ЧП, ПРОГРЕСС ГОРОДА ===
   musicTrack: 'OFF',
   musicVol: 0.25,
-  cityIncidentsSolved: 0
+  cityIncidentsSolved: 0,
+  // === v16: БЕНЗИН, РЫБАЛКА, МЧС, СТРИК, ФИЛЬТРЫ ===
+  fuel: 100,
+  maxFuel: 100,
+  fishCaught: 0,
+  dailyStreak: 1,
+  lastStreakDate: '',
+  cinemaBuffTimer: 0
 };
 const cheats = { turbo: false, unlocked: false };
 
@@ -2661,6 +2672,9 @@ function openBusinessModal() {
   } else {
     for (const b of CITY_BUSINESSES) {
       const owned = career.businesses[b.id];
+      if (bizFilterMode === 'OWNED' && !owned) continue;
+      if (bizFilterMode === 'FREE' && owned) continue;
+      if (bizFilterMode === 'PORT' && b.district !== 'PORT') continue;
       const inc = owned ? getBusinessIncomePerSec(b) : Math.round(b.baseIncome * (1 - career.taxRate) * 10) / 10;
       const upgCost = owned ? getBusinessUpgradeCost(b, owned.level) : b.price;
       const vaultCash = owned ? Math.floor(owned.vault || 0) : 0;
@@ -3246,6 +3260,10 @@ function updateRoadMovement(dt) {
     roadCar.speed *= Math.pow(0.18, dt);
     roadCar.speed = Math.max(-160, Math.min(maxSpeedBase, roadCar.speed));
     if (Math.abs(roadCar.speed) > 8) roadCar.angle += mx * 2.6 * dt * Math.sign(roadCar.speed);
+    if (Math.abs(roadCar.speed) > 15) {
+      career.fuel = Math.max(0, (career.fuel ?? 100) - dt * (Math.abs(roadCar.speed) / 420));
+      if (career.fuel <= 0) roadCar.speed *= 0.6;
+    }
     roadCar.x = Math.max(40, Math.min(WORLD_W - 40, roadCar.x + Math.cos(roadCar.angle) * roadCar.speed * dt));
     roadCar.y = Math.max(60, Math.min(WORLD_H - 50, roadCar.y + Math.sin(roadCar.angle) * roadCar.speed * dt));
     player.x = roadCar.x; player.y = roadCar.y;
@@ -3294,7 +3312,8 @@ function updateHUD() {
       const kmh = Math.round(Math.abs(roadCar.speed) * 0.55);
       const nitroOn = (keys['ShiftLeft'] || keys['ShiftRight']) && (career.carNitroLvl || 0) > 0;
       spPill.style.display = 'flex';
-      spPill.textContent = (nitroOn ? '🔥 ' : '🚗 ') + kmh + ' км/ч';
+      const fp = Math.round(career.fuel ?? 100);
+      spPill.textContent = (nitroOn ? '🔥 ' : '🚗 ') + kmh + ' км/ч • ⛽' + fp + '%';
       spPill.style.color = nitroOn ? '#fb923c' : '#38bdf8';
     } else {
       spPill.style.display = 'none';
@@ -4244,6 +4263,7 @@ function openPhoneApp(app) {
           <button class="big-btn" style="padding:6px;font-size:10px;background:#18181b;border-color:#94a3b8;" onclick="playRoulette('BLACK',2000)">⚫ Рулетка (2к x2)</button>
         </div>
         <button class="big-btn" style="width:100%;margin-top:5px;padding:7px;font-size:11px;background:linear-gradient(135deg,#dc2626,#7f1d1d);border-color:#fde047;" onclick="playCasinoAllIn()">🔥 ВА-БАНК (НА ВСЕ ДЕНЬГИ!)</button>
+        <button class="big-btn" style="width:100%;margin-top:5px;padding:7px;font-size:11px;background:linear-gradient(135deg,#0284c7,#7c3aed);border-color:#38bdf8;" onclick="openCrashGame()">🚀 КРАШ-РАКЕТА (Aviator)</button>
       </div>`;
     return;
   }
@@ -4430,6 +4450,7 @@ function openPhoneApp(app) {
         </div>
         <button class="big-btn" style="padding:7px;justify-content:space-between;" onclick="upgradeCarTuning('TURBO')"><span>🌀 Турбо-наддув (+скорость)</span><span>${tCost.toLocaleString('ru-RU')} ₽</span></button>
         <button class="big-btn" style="padding:7px;justify-content:space-between;background:linear-gradient(135deg,#ea580c,#dc2626);" onclick="upgradeCarTuning('NITRO')"><span>🔥 Нитро-ускорение</span><span>${nCost.toLocaleString('ru-RU')} ₽</span></button>
+        <button class="sec-btn" style="padding:7px;justify-content:space-between;border-color:#22c55e;" onclick="refuelCar()"><span>⛽ Заправить бак (${Math.round(career.fuel??100)}%)</span><span>500 ₽</span></button>
       </div>`;
     return;
   }
@@ -4573,6 +4594,8 @@ function openPhoneApp(app) {
         </div>
         <button class="sec-btn" style="padding:6px;font-size:10px;" onclick="openPhoneApp('THEMES')">🎨 Сменить обои телефона</button>
         <button class="big-btn" style="padding:6px;font-size:10px;" onclick="exportGameFile(false)">💾 Скачать JSON-сохранение</button>
+        <button class="sec-btn" style="padding:6px;font-size:10px;border-color:#38bdf8;" onclick="checkForUpdates(true)">🔄 Проверить обновления сейчас</button>
+        <button class="sec-btn" style="padding:6px;font-size:10px;border-color:#fde047;" onclick="copyPlayerCard()">📋 Скопировать визитку игрока</button>
         <div style="display:flex;gap:4px;">
           <input type="password" id="phone-cmd-input" placeholder="Введите команду..." style="padding:5px 7px;font-size:10px;">
           <button class="sec-btn" style="padding:4px 8px;font-size:10px;" onclick="unlockFromPhone()">OK</button>
@@ -4593,7 +4616,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v15.0 Final</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v16.0 Final</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5468,7 +5491,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '15.0';
+const APP_VERSION = '16.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -5568,6 +5591,99 @@ function drawPortDistrict() {
   drawRoomBox(34, 320, 110, 90, '#0f766e', '⬅️ В ГОРОД [E]');
   drawHuman(player.x, player.y, player.dir, player.walkPhase, '#dc2626', 'Вы');
   drawCatInCap(catPet.x, catPet.y, catPet.phase, catPet.facing);
+}
+
+
+let bizFilterMode = 'ALL';
+
+function callFireDept() {
+  playSfx('SIREN');
+  emergencyUnits.push({ type: 'FIRE', x: 60, y: player.y, targetX: player.x, targetY: player.y, life: 12, phase: 0 });
+  showToast('🚒 Бригада МЧС выехала! Безопасность города обеспечена.');
+  addFloatText(player.x, player.y - 34, '🚒 МЧС на выезде!', '#fb923c');
+}
+
+function refuelCar() {
+  if ((career.fuel ?? 100) >= 99) return alert('Бак уже полный!');
+  if (career.money < 500) return alert('Для заправки нужно 500 ₽!');
+  career.money -= 500;
+  career.fuel = 100;
+  playSfx('SUCCESS');
+  showToast('⛽ Бак заправлен на 100%!');
+  updateHUD();
+  const phoneOpen = !document.getElementById('phone-screen').classList.contains('hidden');
+  if (phoneOpen) openPhoneApp('GARAGE');
+}
+
+function goFishingPort() {
+  career.fishCaught = (career.fishCaught || 0) + 1;
+  const r = Math.random();
+  let msg = '';
+  if (r < 0.55) {
+    const val = 800 + Math.floor(Math.random() * 1400);
+    career.money += val;
+    msg = `🐟 Поймана рыба! Продана за +${val.toLocaleString('ru-RU')} ₽`;
+  } else if (r < 0.85) {
+    if (!career.materials) career.materials = { scrap: 0, chips: 0, wires: 0, gem: 0, leather: 0 };
+    career.materials.scrap += 2; career.materials.gem += 1;
+    msg = '🧰 Выловлен ящик с материалами (+2 металлолома, +1 кристалл)!';
+  } else {
+    career.bitcoin = (career.bitcoin || 0) + 0.03;
+    msg = '₿ Поймана флешка с криптой (+0.03 BTC)!';
+  }
+  playSfx('CASH');
+  showToast(`🎣 РЫБАЛКА: ${msg}`);
+  updateHUD();
+}
+
+function copyPlayerCard() {
+  const name = document.getElementById('player-name-input')?.value || 'Игрок';
+  const text = `🏙️ DEZWARDPOLIS v16.0\n👤 Игрок: ${name}\n💰 Баланс: ${Math.floor(career.money).toLocaleString('ru-RU')} ₽\n🏢 Бизнесов: ${Object.keys(career.businesses).length} / ${CITY_BUSINESSES.length}\n☯️ Карма: ${career.karma || 0}\n🎣 Рыб поймано: ${career.fishCaught || 0}`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('📋 Визитка скопирована в буфер обмена!')).catch(() => alert(text));
+  } else {
+    alert(text);
+  }
+}
+
+function openCrashGame() {
+  const bet = 2000;
+  if (career.money < bet) return alert('Для Краш-ракеты нужно минимум 2 000 ₽!');
+  career.money -= bet;
+  const crashAt = Math.round((1.15 + Math.random() * 3.8) * 100) / 100;
+  let cur = 1.00;
+  const body = document.getElementById('phone-body');
+  body.innerHTML = `
+    <div style="background:linear-gradient(180deg,#0f172a,#312e81);border:2px solid #38bdf8;border-radius:14px;padding:12px;color:#fff;text-align:center;">
+      <b style="color:#7dd3fc;">🚀 КРАШ-РАКЕТА (ставка 2 000 ₽)</b>
+      <div id="crash-mult" style="font-size:38px;font-weight:900;color:#4ade80;margin:18px 0;">x1.00</div>
+      <button id="crash-cashout-btn" class="big-btn" style="width:100%;padding:10px;font-size:14px;background:#16a34a;">💰 ЗАБРАТЬ</button>
+    </div>`;
+  const timer = setInterval(() => {
+    cur = Math.round((cur + 0.08) * 100) / 100;
+    const mEl = document.getElementById('crash-mult');
+    if (!mEl) { clearInterval(timer); return; }
+    if (cur >= crashAt) {
+      clearInterval(timer);
+      mEl.style.color = '#ef4444';
+      mEl.textContent = `💥 x${crashAt.toFixed(2)}`;
+      const btn = document.getElementById('crash-cashout-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Ракета улетела!'; }
+      showToast(`💥 Краш на x${crashAt.toFixed(2)}! Ставка 2 000 ₽ сгорела.`);
+      setTimeout(() => openPhoneApp('CASINO'), 1400);
+    } else {
+      mEl.textContent = `x${cur.toFixed(2)}`;
+    }
+  }, 160);
+  document.getElementById('crash-cashout-btn').onclick = () => {
+    clearInterval(timer);
+    const win = Math.floor(bet * cur);
+    career.money += win;
+    playSfx('CASH');
+    showToast(`🚀 Успел забрать на x${cur.toFixed(2)}! Выигрыш: +${win.toLocaleString('ru-RU')} ₽`);
+    updateHUD();
+    openPhoneApp('CASINO');
+  };
 }
 
 </script>
