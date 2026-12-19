@@ -696,7 +696,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v16.0</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v17.0</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -1367,7 +1367,7 @@ const ACHIEVEMENTS_LIST = [
   { id: 'ACH_FIRST_BIZ',  title: 'Первый шаг в бизнесе',    desc: 'Владеть хотя бы 1 бизнесом в DEZWARDPOLIS',      reward: 500,    check: () => Object.keys(career.businesses).length >= 1 },
   { id: 'ACH_5_BIZ',      title: 'Местный предприниматель', desc: 'Построить 5 бизнесов в городе',                 reward: 2500,   check: () => Object.keys(career.businesses).length >= 5 },
   { id: 'ACH_10_BIZ',     title: 'Магнат района',           desc: 'Построить 10 бизнесов в городе',                reward: 12000,  check: () => Object.keys(career.businesses).length >= 10 },
-  { id: 'ACH_ALL_BIZ',    title: 'Хозяин DEZWARDPOLIS',      desc: 'Построить все 31 бизнес в городе!',            reward: 250000, check: () => Object.keys(career.businesses).length >= 25 },
+  { id: 'ACH_ALL_BIZ',    title: 'Хозяин DEZWARDPOLIS',      desc: 'Построить все 31 бизнес в городе!',            reward: 250000, check: () => Object.keys(career.businesses).length >= 31 },
   { id: 'ACH_LVL_10',     title: 'Уверенный рост',          desc: 'Прокачать любой бизнес до 10 уровня',           reward: 1500,   check: () => Object.values(career.businesses).some(b => b.level >= 10) },
   { id: 'ACH_LVL_50',     title: 'Крупная сеть',            desc: 'Прокачать любой бизнес до 50 уровня',           reward: 25000,  check: () => Object.values(career.businesses).some(b => b.level >= 50) },
   { id: 'ACH_LVL_100',    title: 'Легенда 100 уровня',      desc: 'Прокачать любой бизнес до максимального 100 ур.',reward: 150000, check: () => Object.values(career.businesses).some(b => b.level >= 100) },
@@ -2939,6 +2939,32 @@ function handlePrimaryAction() {
     addFloatText(player.x, player.y - 26, '🗑️ Подойдите к любой куче мусора и нажмите [E]', '#fde047');
     return;
   }
+  if (state.location === 'PORT') {
+    if (player.x < 150 && Math.abs(player.y - 365) < 95) {
+      state.location = 'ROAD'; roadCar.x = 653; roadCar.y = 552; roadCar.playerInCar = true;
+      catPet.x = 610; catPet.y = 575;
+      updateAdaptiveLayout(); playSfx('SUCCESS');
+      addFloatText(653, 520, '🏙️ Вернулись в центр DEZWARDPOLIS', '#5eead4');
+      return;
+    }
+    // Рыбалка на любом из 4 деревянных пирсов
+    if (player.y >= 195 && player.y <= 375 && [168, 488, 848, 1168].some(px => Math.abs(player.x - px) < 55)) {
+      goFishingPort();
+      return;
+    }
+    // Портовые бизнесы на карте
+    for (const b of CITY_BUSINESSES) {
+      if (b.district === 'PORT' && dist(player.x, player.y, b.markerX, b.markerY) < 75) {
+        const owned = career.businesses[b.id];
+        if (!owned) buyOrUpgradeBusiness(b.id);
+        else if (Math.floor(owned.vault || 0) > 0) collectBusinessVault(b.id);
+        else openBusinessModal();
+        return;
+      }
+    }
+    addFloatText(player.x, player.y - 26, '⚓ Подойдите к пирсу для рыбалки [E] или к бизнесу!', '#7dd3fc');
+    return;
+  }
   if (state.location === 'OFFICE' && player.x < 145) {
     state.location = 'ROAD'; roadCar.x = 653; roadCar.y = 360; catPet.x = 610; catPet.y = 390;
     updateAdaptiveLayout(); return;
@@ -3262,7 +3288,15 @@ function updateRoadMovement(dt) {
     if (Math.abs(roadCar.speed) > 8) roadCar.angle += mx * 2.6 * dt * Math.sign(roadCar.speed);
     if (Math.abs(roadCar.speed) > 15) {
       career.fuel = Math.max(0, (career.fuel ?? 100) - dt * (Math.abs(roadCar.speed) / 420));
-      if (career.fuel <= 0) roadCar.speed *= 0.6;
+      if (career.fuel <= 0) {
+        roadCar.speed = 0;
+        if (!state._fuelWarned) {
+          state._fuelWarned = true;
+          showToast('⛽ Бензин закончился! Заправьте машину в «Гараже» (500 ₽).');
+        }
+      } else {
+        state._fuelWarned = false;
+      }
     }
     roadCar.x = Math.max(40, Math.min(WORLD_W - 40, roadCar.x + Math.cos(roadCar.angle) * roadCar.speed * dt));
     roadCar.y = Math.max(60, Math.min(WORLD_H - 50, roadCar.y + Math.sin(roadCar.angle) * roadCar.speed * dt));
@@ -3858,6 +3892,10 @@ function renderPhoneHome() {
         <div class="phone-app-icon" onclick="openPhoneApp('CHARITY')"><div class="phone-app-box" style="background:linear-gradient(135deg,#16a34a,#22c55e);">💚</div><div class="phone-app-label">Фонд</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('MUSIC')"><div class="phone-app-box" style="background:linear-gradient(135deg,#7c3aed,#ec4899);">🎵</div><div class="phone-app-label">Радио</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('DETECTOR')"><div class="phone-app-box" style="background:linear-gradient(135deg,#b45309,#f59e0b);">📡</div><div class="phone-app-label">Искатель</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('CHAT')"><div class="phone-app-box" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);">🧠</div><div class="phone-app-label">Чат города</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('GIFT')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f59e0b,#ec4899);">🎁</div><div class="phone-app-label">Подарок</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('TERMINAL')"><div class="phone-app-box" style="background:linear-gradient(135deg,#059669,#064e3b);border:1px solid #4ade80;">💻</div><div class="phone-app-label">Терминал</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('PHOTO')"><div class="phone-app-box" style="background:linear-gradient(135deg,#6366f1,#a855f7);">📸</div><div class="phone-app-label">Фото</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('SETTINGS')"><div class="phone-app-box" style="background:linear-gradient(135deg,#334155,#0f172a);border:1px solid #94a3b8;">⚙️</div><div class="phone-app-label">Настр.</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('DEV')"><div class="phone-app-box" style="background:linear-gradient(135deg,#0f172a,#14b8a6);border:1.5px solid #2dd4bf;">👨‍💻</div><div class="phone-app-label">Разраб</div></div>
         ${cheats.unlocked ? `<div class="phone-app-icon" onclick="openPhoneApp('CHEATS')"><div class="phone-app-box" style="background:#7c3aed;">🔑</div><div class="phone-app-label">Читы</div></div>` : ''}
@@ -4579,6 +4617,61 @@ function openPhoneApp(app) {
       </div>`;
     return;
   }
+  if (app === 'CHAT') {
+    if (!state.cityChatLog || state.cityChatLog.length === 0) {
+      state.cityChatLog = [
+        '📰 Мэр: Добро пожаловать в DEZWARDPOLIS v17.0!',
+        '💬 Житель: Говорят, в Порту отлично клюёт рыба!',
+        '📈 Аналитик: Следите за курсом BTC на бирже.'
+      ];
+    }
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#082f49,#0f172a);border:2px solid #38bdf8;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#7dd3fc;">🧠 ЖИВОЙ ЧАТ ГОРОДА</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="background:#071318;border:1px solid #1e404d;border-radius:8px;padding:7px;font-size:10px;max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
+          ${state.cityChatLog.slice(0, 18).map(m => `<div style="background:#0f232c;padding:5px 7px;border-radius:6px;line-height:1.35;">${m}</div>`).join('')}
+        </div>
+        <button class="big-btn" style="padding:6px;font-size:10px;" onclick="generateCityRumor()">💬 Обновить слухи города</button>
+      </div>`;
+    return;
+  }
+  if (app === 'GIFT') {
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#451a03,#0f172a);border:2px solid #f59e0b;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fde047;">🕵️ КОДЫ ДЛЯ ДРУЗЕЙ</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:10px;color:#fef08a;">Создай код на 10 000 ₽ и отправь другу в Telegram — без сервера!</div>
+        <button class="big-btn" style="padding:7px;font-size:10.5px;" onclick="createGiftCode(10000)">🎁 Создать код на 10 000 ₽</button>
+        <div id="gift-code-out" style="font-size:11px;font-weight:900;color:#4ade80;text-align:center;word-break:break-all;"></div>
+        <div style="border-top:1px solid #334155;padding-top:6px;display:flex;gap:4px;">
+          <input type="text" id="gift-code-inp" placeholder="Вставьте код DZP-..." style="font-size:10px;padding:5px;">
+          <button class="sec-btn" style="padding:4px 8px;font-size:10px;" onclick="redeemGiftCode()">Ввести</button>
+        </div>
+      </div>`;
+    return;
+  }
+  if (app === 'TERMINAL') {
+    body.innerHTML = `
+      <div style="background:#020617;border:2px solid #22c55e;border-radius:14px;padding:10px;color:#4ade80;font-family:monospace;display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b>💻 ROOT://DEZ-CORE</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:10px;color:#86efac;">> Взлом городской матрицы:</div>
+        <button class="big-btn" style="padding:6px;font-size:10px;background:#14532d;border-color:#4ade80;" onclick="hackCityMatrix('TAX')">> 0% налог на 60 сек</button>
+        <button class="big-btn" style="padding:6px;font-size:10px;background:#14532d;border-color:#4ade80;" onclick="hackCityMatrix('FEST')">> Праздник города (+50%)</button>
+        <button class="big-btn" style="padding:6px;font-size:10px;background:#14532d;border-color:#4ade80;" onclick="hackCityMatrix('DUMP')">> Сбросить все кучи свалки</button>
+      </div>`;
+    return;
+  }
+  if (app === 'PHOTO') {
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#312e81,#0f172a);border:2px solid #a855f7;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#e9d5ff;">📸 ФОТО-РЕЖИМ (ОТКРЫТКА)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:10px;color:#ddd6fe;">Скачай готовый PNG-снимок своего города с фильтром!</div>
+        <button class="big-btn" style="padding:7px;font-size:10.5px;" onclick="saveCityPostcard('none')">📷 Оригинал</button>
+        <button class="big-btn" style="padding:7px;font-size:10.5px;background:#7c3aed;" onclick="saveCityPostcard('contrast(1.2) saturate(1.5)')">🌌 Неон / Кибер</button>
+        <button class="big-btn" style="padding:7px;font-size:10.5px;background:#b45309;" onclick="saveCityPostcard('sepia(0.55) contrast(1.1)')">🌅 Золотой час</button>
+        <button class="sec-btn" style="padding:7px;font-size:10.5px;" onclick="saveCityPostcard('grayscale(1) contrast(1.2)')">🖤 Чёрно-белый</button>
+      </div>`;
+    return;
+  }
   if (app === 'SETTINGS') {
     const batInfo = deviceBattery.supported ? `Поддерживается (${deviceBattery.level}%)` : 'Не поддерживается браузером (игровая)';
     body.innerHTML = `
@@ -4616,7 +4709,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v16.0 Final</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v17.0 Final</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5491,7 +5584,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '16.0';
+const APP_VERSION = '17.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -5684,6 +5777,99 @@ function openCrashGame() {
     updateHUD();
     openPhoneApp('CASINO');
   };
+}
+
+
+function pushCityChat(msg) {
+  if (!state.cityChatLog) state.cityChatLog = [];
+  state.cityChatLog.unshift(msg);
+  if (state.cityChatLog.length > 25) state.cityChatLog.pop();
+}
+
+function generateCityRumor() {
+  const name = (document.getElementById('player-name-input')?.value || 'Игрок').split(' ')[0];
+  const rumors = [
+    `💬 Житель: Видели ${name} на новой тачке в центре!`,
+    `📰 Новости: В городе уже ${Object.keys(career.businesses).length} из 31 бизнесов под контролем!`,
+    `📈 Инвестор: BTC сейчас ${career.btcPrice || 65000} ₽ — отличный момент для торга!`,
+    `⚓ Рыбак: В Порту сегодня хорошо клюёт прямо с пирса!`,
+    `🗑️ Искатель: На свалке обновилась Золотая куча!`
+  ];
+  pushCityChat(rumors[Math.floor(Math.random() * rumors.length)]);
+  openPhoneApp('CHAT');
+}
+
+function createGiftCode(amount) {
+  if (career.money < amount) return alert(`Нужно ${amount.toLocaleString('ru-RU')} ₽!`);
+  career.money -= amount;
+  const payload = btoa(String(amount) + ':' + Date.now()).replace(/=/g, '');
+  const code = 'DZP-' + payload;
+  const out = document.getElementById('gift-code-out');
+  if (out) out.textContent = code;
+  if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+  playSfx('SUCCESS');
+  showToast('🎁 Код подарка создан и скопирован!');
+  updateHUD();
+}
+
+function redeemGiftCode() {
+  const inp = document.getElementById('gift-code-inp');
+  if (!inp) return;
+  const raw = inp.value.trim();
+  if (!raw.startsWith('DZP-')) return alert('Неверный формат кода! Должен начинаться с DZP-');
+  if (!career.usedGiftCodes) career.usedGiftCodes = [];
+  if (career.usedGiftCodes.includes(raw)) return alert('Этот код уже использован!');
+  try {
+    const dec = atob(raw.slice(4));
+    const amt = parseInt(dec.split(':')[0], 10);
+    if (!amt || amt <= 0) throw new Error('bad');
+    career.usedGiftCodes.push(raw);
+    career.money += amt;
+    playSfx('CASH');
+    showToast(`🎁 Получен подарок по коду: +${amt.toLocaleString('ru-RU')} ₽!`);
+    pushCityChat(`🎁 Кто-то активировал секретный подарок на +${amt.toLocaleString('ru-RU')} ₽!`);
+    updateHUD();
+    inp.value = '';
+  } catch (e) {
+    alert('Не удалось расшифровать код!');
+  }
+}
+
+function hackCityMatrix(mode) {
+  if (mode === 'TAX') {
+    career.cityEvent = 'TAX_FREE';
+    career.cityEventTimer = 60;
+    showToast('💻 ВЗЛОМ УСПЕШЕН: 0% налог на 60 сек!');
+    pushCityChat('💻 Хакер обнулил городские налоги на минуту!');
+  } else if (mode === 'FEST') {
+    career.festivalTimer = 45;
+    showToast('💻 ВЗЛОМ УСПЕШЕН: доход бизнесов +50% на 45 сек!');
+  } else {
+    DUMP_PILES.forEach(p => p.cooldown = 0);
+    showToast('💻 ВЗЛОМ УСПЕШЕН: все кучи свалки мгновенно обновлены!');
+  }
+  playSfx('SUCCESS');
+}
+
+function saveCityPostcard(filterStr) {
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const g = c.getContext('2d');
+  g.filter = filterStr || 'none';
+  g.drawImage(canvas, 0, 0);
+  g.filter = 'none';
+  g.fillStyle = 'rgba(7, 19, 24, 0.72)';
+  g.fillRect(16, c.height - 54, 320, 38);
+  g.fillStyle = '#fde047';
+  g.font = 'bold 20px Arial';
+  g.fillText('DEZWARDPOLIS v17.0 • ' + Math.floor(career.money).toLocaleString('ru-RU') + ' ₽', 28, c.height - 28);
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = 'DEZWARDPOLIS_Postcard.png';
+  a.click();
+  playSfx('SUCCESS');
+  showToast('📸 Открытка сохранена!');
 }
 
 </script>
