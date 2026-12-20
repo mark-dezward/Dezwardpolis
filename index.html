@@ -699,7 +699,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v28.0</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v29.0</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -1437,7 +1437,7 @@ const ACHIEVEMENTS_LIST = [
   { id: 'ACH_OM_CAT5',    title: 'Верный компаньон',        desc: 'Докачать Кота в колпаке до 5 уровня',           reward: 35000,  check: () => (career.catLevel || 1) >= 5 },
   { id: 'ACH_OM_RICH10M', title: 'Мультимиллионер',         desc: 'Накопить 10 000 000 ₽ на счёте',                reward: 500000, check: () => career.money >= 10000000 },
   { id: 'ACH_OM_RANK2',   title: 'Легенда OMEGA',           desc: 'Получить бонусный пакет в центре OMEGA',        reward: 100000, check: () => !!career.megaBonusClaimed },
-  // === v28.0: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
+  // === v29.0: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
   { id: 'ACH_TI_PACK',    title: 'Эра TITAN',               desc: 'Активировать стартовый пакет в Центре TITAN',   reward: 250000, check: () => !!career.titanBonusClaimed },
   { id: 'ACH_TI_AFARM',   title: 'Авто-майнер',             desc: 'Включить авто-добычу и разгон ферм TITAN',      reward: 75000,  check: () => !!career.titanAutoFarm },
   { id: 'ACH_TI_AFISH',   title: 'Морской флот',            desc: 'Включить авто-рыбалку в Порту',                 reward: 60000,  check: () => !!career.titanAutoFish },
@@ -1614,7 +1614,7 @@ const career = {
   omegaRank: 1,
   omegaXp: 0,
   megaBonusClaimed: false,
-  // === v28.0 (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
+  // === v29.0 (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
   titanRank: 1,
   titanXp: 0,
   titanBonusClaimed: false,
@@ -1628,12 +1628,12 @@ const career = {
   titanCarGlow: true,
   titanHudBlur: true,
   titanAchievementsClaimed: 0,
-  // === v28.0: ПОЛИГОН / КОСМОДРОМ, ФОНЫ, ШРИФТЫ ===
+  // === v29.0: ПОЛИГОН / КОСМОДРОМ, ФОНЫ, ШРИФТЫ ===
   cosmodromeStage: 0,
   gameFont: 'Segoe UI',
   gameBgStyle: 'DEFAULT'
 };
-const cheats = { turbo: false, unlocked: false };
+const cheats = { turbo: false, unlocked: false, infiniteMoney: false };
 
 const OUTFIT_TEXTURES = {
   STD: { color: '#dc2626' }, DENIM: { color: '#1d4ed8' }, GUCCI: { color: '#7f1d1d' },
@@ -3553,7 +3553,7 @@ function updateHUD() {
     else bp.style.display = 'none';
   }
 
-  // === v28.0: Скрыть НИТРО пешком и ОГОНЬ без оружия ===
+  // === v29.0: Скрыть НИТРО пешком и ОГОНЬ без оружия ===
   const _nitroBtn = document.getElementById('btn-nitro-touch');
   if (_nitroBtn) {
     const inCarNow = (state.location === 'ROAD' || state.location === 'GREEN_CITY') && roadCar.playerInCar;
@@ -4249,20 +4249,23 @@ function openPhoneApp(app) {
   }
   if (app === 'AUTO') {
     const cars = [
-      {id:'WHITE_HYPER', name:'⚡ Белый Гиперкар (как на фото 3)', price:150000, col:'#f8fafc', spd:440},
-      {id:'ORANGE_HYPER', name:'🔥 Оранжевый Гиперкар (фото 3)', price:450000, col:'#ea580c', spd:520},
-      {id:'CYAN_HYPER', name:'💎 Бирюзовый Гиперкар (фото 3)', price:950000, col:'#06b6d4', spd:580},
-      {id:'LADA', name:'🚗 Lada Granta Sport', price:0, col:'#0d9488', spd:290},
-      {id:'CAMRY', name:'🚘 Toyota Camry 3.5', price:28000, col:'#09090b', spd:340},
-      {id:'BMW', name:'🏎️ BMW M5 Competition', price:75000, col:'#1d4ed8', spd:390}
+      {id:'LADA',         name:'Lada Granta Sport',    price:0,        col:'#0d9488', spd:290, img:'car_lada.png'},
+      {id:'CAMRY',        name:'Toyota Camry 3.5',     price:120000,   col:'#09090b', spd:340, img:'car_camry.png'},
+      {id:'BMW',          name:'BMW M5 Competition',   price:450000,   col:'#1d4ed8', spd:390, img:'car_bmw.png'},
+      {id:'WHITE_HYPER',  name:'White Hypercar GT',    price:1200000,  col:'#f8fafc', spd:440, img:'car_white.png'},
+      {id:'ORANGE_HYPER', name:'Orange Hypercar RS',   price:3500000,  col:'#ea580c', spd:520, img:'car_orange.png'},
+      {id:'CYAN_HYPER',   name:'Cyan Hypercar PRO',    price:8000000,  col:'#06b6d4', spd:580, img:'car_cyan.png'}
     ];
     body.innerHTML = `<div style="background:#0f172a; border:2px solid #06b6d4; border-radius:14px; padding:10px; color:#fff;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b>🏎️ АВТОСАЛОН «РУСЬ» (фото 3)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
-      <div style="font-size:10.5px; color:#99f6e4; margin-bottom:6px;">Выберите гиперкар для города:</div>
-      ${cars.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;background:#1e293b;border-left:4px solid ${c.col};padding:7px;border-radius:8px;margin-bottom:5px;font-size:11px;">
-        <div><b>${c.name}</b><br><span style="color:#fde047;font-size:9.5px;">Макс. скорость: ${c.spd}</span></div>
-        <button class="big-btn" style="padding:4px 8px;font-size:10px;" onclick="if(!career.ownedCars.includes('${c.id}')){if(career.money<${c.price})return alert('Мало денег');career.money-=${c.price};career.ownedCars.push('${c.id}');}career.carId='${c.id}';updateHUD();openPhoneApp('AUTO');">${career.carId===c.id?'✅ Выбран':c.price===0?'Взять':c.price.toLocaleString('ru-RU')+' ₽'}</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b>🏎️ АВТОСАЛОН «РУСЬ»</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+      <div style="font-size:10px; color:#99f6e4; margin-bottom:6px;">Баланс: <b style="color:#4ade80;">${Math.floor(career.money).toLocaleString('ru-RU')} ₽</b></div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:330px;overflow-y:auto;">
+      ${cars.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;background:#1e293b;border-left:4px solid ${c.col};padding:6px;border-radius:8px;gap:6px;font-size:10.5px;">
+        <img src="${c.img}" alt="${c.name}" style="width:52px;height:32px;object-fit:cover;border-radius:5px;border:1px solid rgba(255,255,255,0.2);">
+        <div style="flex:1;"><b>${c.name}</b><br><span style="color:#fde047;font-size:9px;">Скорость: ${c.spd} км/ч</span></div>
+        <button class="big-btn" style="padding:4px 7px;font-size:9.5px;" onclick="if(!career.ownedCars.includes('${c.id}')){if(career.money<${c.price})return alert('Недостаточно средств!');career.money-=${c.price};career.ownedCars.push('${c.id}');playSfx('CASH');}career.carId='${c.id}';updateHUD();openPhoneApp('AUTO');">${career.carId===c.id?'✅ Выбран':(career.ownedCars.includes(c.id)?'Выбрать':(c.price===0?'Взять':c.price.toLocaleString('ru-RU')+' ₽'))}</button>
       </div>`).join('')}
+      </div>
     </div>`;
     return;
   }
@@ -5113,7 +5116,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v28.0</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v29.0</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5141,7 +5144,9 @@ function openPhoneApp(app) {
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="cheats.turbo=!cheats.turbo;openPhoneApp('CHEATS');">⚡ Турбо: ${cheats.turbo?'ВКЛ':'ВЫКЛ'}</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="if(!career.materials)career.materials={scrap:0,chips:0,wires:0,gem:0,leather:0};for(const k of Object.keys(career.materials))career.materials[k]+=50;showToast('🔩 +50 всех материалов!');">🔩 +50 Материалов</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="career.duckEnergy=career.duckMaxEnergy||100;career.phoneBattery=100;player.lives=player.maxLives;showToast('❤️ Энергия, жизни и заряд 100%!');">❤️ Макс. статы</button>
+          <button class="big-btn" style="padding:5px;font-size:9.5px;grid-column:span 2;background:${cheats.infiniteMoney?'#16a34a':'#b91c1c'};border-color:#fde047;" onclick="cheats.infiniteMoney=!cheats.infiniteMoney;if(cheats.infiniteMoney)career.money=999999999999;playSfx('SUCCESS');showToast('∞ Бесконечные деньги: '+(cheats.infiniteMoney?'ВКЛ':'ВЫКЛ'));updateHUD();openPhoneApp('CHEATS');">∞ Бесконечные деньги: ${cheats.infiniteMoney?'🟢 ВКЛ':'⚪ ВЫКЛ'}</button>
           <button class="big-btn" style="padding:5px;font-size:9.5px;grid-column:span 2;background:#15803d;" onclick="cheatUnlockAllBiz()">🏢 Открыть все 31 бизнес</button>
+          <button class="big-btn" style="padding:5px;font-size:9.5px;grid-column:span 2;background:linear-gradient(135deg,#d97706,#9333ea);border-color:#fde047;" onclick="cheatAllBizMaxLevel()">⭐ Все бизнесы 100 уровня!</button>
           <button class="big-btn" style="padding:5px;font-size:9.5px;grid-column:span 2;background:#0284c7;" onclick="career.hiredManagers=MANAGER_CARDS.map(m=>m.id);showToast('👔 Все 9 менеджеров наняты!');">👔 Нанять всех менеджеров</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;grid-column:span 2;" onclick="DUMP_PILES.forEach(p=>p.cooldown=0);showToast('🗑️ Свалка мгновенно обновлена!');">🗑️ Сбросить таймер свалки</button>
         </div>
@@ -6007,7 +6012,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '28.0';
+const APP_VERSION = '29.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -6601,7 +6606,7 @@ function getBizCardSvg(b) {
 }
 
 
-// === v28.0: ПОЛИГОН И ПОЭТАПНАЯ СТРОЙКА КОСМОДРОМА ===
+// === v29.0: ПОЛИГОН И ПОЭТАПНАЯ СТРОЙКА КОСМОДРОМА ===
 const COSMODROME_STAGES = [
   { stage: 1, name: 'Расчистка полигона',     cost: 15000,  desc: 'Подготовка территории и подъездных путей' },
   { stage: 2, name: 'Стартовый стол',         cost: 40000,  desc: 'Бетонное основание и газоотводный лоток' },
@@ -6716,7 +6721,7 @@ function buildCosmodromeStage(stageNum) {
   openCosmodromeModal();
 }
 
-// === v28.0: СМЕНА ФОНА И ШРИФТА ИГРЫ ===
+// === v29.0: СМЕНА ФОНА И ШРИФТА ИГРЫ ===
 function setGameFont(fontName) {
   career.gameFont = fontName;
   document.body.style.fontFamily = `'${fontName}', 'Segoe UI', Roboto, Arial, sans-serif`;
@@ -6739,7 +6744,7 @@ function setGameBgStyle(styleKey) {
   showToast('🖼️ Фон обновлён: ' + styleKey);
 }
 
-// === v28.0: SVG-КАРТИНКИ ДЛЯ ЗДАНИЙ БИЗНЕСА НА КАРТЕ ===
+// === v29.0: SVG-КАРТИНКИ ДЛЯ ЗДАНИЙ БИЗНЕСА НА КАРТЕ ===
 function drawBizBuildingWithArt(b, owned) {
   drawRoomBox(b.x, b.y, b.w, b.h, b.col, `${b.name} (Ур.${owned.level})`);
   const ico = (b.name || '🏢').split(' ')[0];
@@ -6752,7 +6757,7 @@ function drawBizBuildingWithArt(b, owned) {
 }
 
 
-// === v28.0: Перерисовка иконок телефона в SVG-картинки ===
+// === v29.0: Перерисовка иконок телефона в SVG-картинки ===
 const _origRenderPhoneHome = renderPhoneHome;
 renderPhoneHome = function() {
   _origRenderPhoneHome();
@@ -6763,6 +6768,17 @@ renderPhoneHome = function() {
     box.innerHTML = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" alt="" style="width:100%;height:100%;display:block;border-radius:12px;">`;
   });
 };
+
+
+function cheatAllBizMaxLevel() {
+  for (const b of CITY_BUSINESSES) {
+    career.businesses[b.id] = { level: 100, vault: (career.businesses[b.id]?.vault || 0) };
+  }
+  playSfx('BOOM');
+  showToast('⭐ ВСЕ 31 БИЗНЕС ПРОКАЧАНЫ ДО 100 УРОВНЯ!');
+  checkAchievements();
+  updateHUD();
+}
 
 </script>
 </body>
