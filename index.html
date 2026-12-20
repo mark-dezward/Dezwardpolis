@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>DEZWARDPOLIS</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='26' font-weight='900' fill='%23071318' text-anchor='middle'%3EDZP%3C/text%3E%3C/svg%3E">
 <style>
   :root {
@@ -696,7 +699,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v17.0</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v19.0</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -732,6 +735,7 @@
       <button class="hud-btn" onclick="openConstructionModal()">🏗️ ЖК</button>
       <button class="hud-btn" onclick="goToDumpLocation()">🗑️ Свалка</button>
       <button class="hud-btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="goToPortDistrict()">⚓ Порт</button>
+      <button class="hud-btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="openPhoneModal();openPhoneApp('SPACE');">🚀 Космос</button>
       <button class="hud-btn" onclick="callPolice()">🚓 Полиция</button>
       <button class="hud-btn" onclick="callAmbulance()">🚑 Скорая</button>
       <button class="hud-btn" style="border-color:#f97316;color:#fdba74;" onclick="callFireDept()">🚒 МЧС</button>
@@ -1520,7 +1524,19 @@ const career = {
   fishCaught: 0,
   dailyStreak: 1,
   lastStreakDate: '',
-  cinemaBuffTimer: 0
+  cinemaBuffTimer: 0,
+  // === v18: ДРИФТ, АКЦИИ, СКИД-МАРКИ ===
+  driftPoints: 0,
+  driftBest: 0,
+  stockHoldings: { DZP: 0, NEFT: 0, TECH: 0 },
+  // === v19 MEGA: ЗВЁЗДНЫЙ ПОРТ, КОЛЕСО ДНЯ, ДРЕЙФ-АРЕНА, МЕГА-МАРКЕТ ===
+  dailySpinDate: '',
+  loginStreak: 1,
+  lastLoginDate: '',
+  spaceRocketLvl: 1,
+  spaceMissionsDone: 0,
+  ownedYacht: false,
+  cityRating: 100
 };
 const cheats = { turbo: false, unlocked: false };
 
@@ -2952,7 +2968,18 @@ function handlePrimaryAction() {
       goFishingPort();
       return;
     }
-    // Портовые бизнесы на карте
+    // Покачивающиеся яхты у пирсов
+  const yt = performance.now() * 0.002;
+  for (const [yx, yy, col] of [[168, 390, '#f8fafc'], [488, 410, '#38bdf8'], [848, 395, '#fbbf24'], [1168, 415, '#f43f5e']]) {
+    ctx.save();
+    ctx.translate(yx, yy + Math.sin(yt + yx) * 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(4, 6, 30, 12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(-28, 0); ctx.quadraticCurveTo(0, -14, 30, 0); ctx.quadraticCurveTo(0, 14, -28, 0); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-8, -5, 16, 10);
+    ctx.restore();
+  }
+  // Портовые бизнесы на карте
     for (const b of CITY_BUSINESSES) {
       if (b.district === 'PORT' && dist(player.x, player.y, b.markerX, b.markerY) < 75) {
         const owned = career.businesses[b.id];
@@ -3298,6 +3325,22 @@ function updateRoadMovement(dt) {
         state._fuelWarned = false;
       }
     }
+    // Дрифт-очки и следы от шин при резком повороте на скорости
+    if (Math.abs(mx) > 0.2 && Math.abs(roadCar.speed) > 130) {
+      if (!state.skidMarks) state.skidMarks = [];
+      state.skidMarks.push({ x: roadCar.x - Math.cos(roadCar.angle)*18, y: roadCar.y - Math.sin(roadCar.angle)*18, alpha: 0.45 });
+      if (state.skidMarks.length > 65) state.skidMarks.shift();
+      const gain = Math.round(Math.abs(roadCar.speed) * dt * 0.12);
+      if (gain > 0) {
+        career.driftPoints = (career.driftPoints || 0) + gain;
+        career.money += gain * 0.8;
+        if (career.driftPoints > (career.driftBest || 0)) career.driftBest = career.driftPoints;
+      }
+    }
+    if (state.skidMarks) {
+      for (const sm of state.skidMarks) sm.alpha = Math.max(0, sm.alpha - dt * 0.08);
+      state.skidMarks = state.skidMarks.filter(sm => sm.alpha > 0.02);
+    }
     roadCar.x = Math.max(40, Math.min(WORLD_W - 40, roadCar.x + Math.cos(roadCar.angle) * roadCar.speed * dt));
     roadCar.y = Math.max(60, Math.min(WORLD_H - 50, roadCar.y + Math.sin(roadCar.angle) * roadCar.speed * dt));
     player.x = roadCar.x; player.y = roadCar.y;
@@ -3362,8 +3405,10 @@ function render() {
     const vw = canvas.width / viewState.scale, vh = canvas.height / viewState.scale;
     const fx = ((state.location === 'ROAD' || state.location === 'GREEN_CITY') && roadCar.playerInCar) ? roadCar.x : player.x;
     const fy = ((state.location === 'ROAD' || state.location === 'GREEN_CITY') && roadCar.playerInCar) ? roadCar.y : player.y;
-    viewState.camX = Math.max(0, Math.min(WORLD_W - vw, fx - vw / 2));
-    viewState.camY = Math.max(0, Math.min(WORLD_H - vh, fy - vh / 2));
+    const targetCamX = Math.max(0, Math.min(WORLD_W - vw, fx - vw / 2));
+    const targetCamY = Math.max(0, Math.min(WORLD_H - vh, fy - vh / 2));
+    viewState.camX += (targetCamX - viewState.camX) * 0.14;
+    viewState.camY += (targetCamY - viewState.camY) * 0.14;
   }
   ctx.scale(viewState.scale, viewState.scale);
   ctx.translate(-viewState.camX, -viewState.camY);
@@ -3587,6 +3632,13 @@ function drawGreenCityMap() {
     drawHuman(nb.x, nb.y, 0, nb.phase, nb.col, `${nb.name} [E]`);
   }
 
+  // Следы от шин (скид-марки) при дрифте и поворотах
+  if (state.skidMarks && state.skidMarks.length > 0) {
+    for (const sm of state.skidMarks) {
+      ctx.fillStyle = `rgba(15, 23, 42, ${sm.alpha.toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(sm.x, sm.y, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   const myCarCol = career.carColorOverride || (career.carId === 'CYAN_HYPER' ? '#06b6d4' : career.carId === 'ORANGE_HYPER' ? '#ea580c' : career.carId === 'WHITE_HYPER' ? '#f8fafc' : career.carId === 'BMW' ? '#1d4ed8' : career.carId === 'CAMRY' ? '#09090b' : '#0d9488');
   drawCarTopDown(roadCar.x, roadCar.y, roadCar.angle, myCarCol, roadCar.playerInCar);
   if (!roadCar.playerInCar) drawHuman(player.x, player.y, player.dir, player.walkPhase, '#dc2626', 'Вы');
@@ -3881,6 +3933,11 @@ function renderPhoneHome() {
         <div class="phone-app-icon" onclick="closeAllModals(); openShopModal('CLOTHES')"><div class="phone-app-box" style="background:linear-gradient(135deg,#0d9488,#0284c7);">🛒</div><div class="phone-app-label">Каталог</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('CAT')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f97316,#7c3aed);">🎩</div><div class="phone-app-label">Кот 🎩</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('EXCHANGE')"><div class="phone-app-box" style="background:linear-gradient(135deg,#0ea5e9,#10b981);">📈</div><div class="phone-app-label">Биржа</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('STOCKS')"><div class="phone-app-box" style="background:linear-gradient(135deg,#2563eb,#0d9488);">📊</div><div class="phone-app-label">Акции</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('SPACE')"><div class="phone-app-box" style="background:linear-gradient(135deg,#3b0764,#6366f1);border:1px solid #c084fc;">🚀</div><div class="phone-app-label">Космос</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('DAILY')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f59e0b,#ef4444);">🎁</div><div class="phone-app-label">Бонус дня</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('DRIFT')"><div class="phone-app-box" style="background:linear-gradient(135deg,#ea580c,#18181b);border:1px solid #fb923c;">🏎️</div><div class="phone-app-label">Дрифт-клуб</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('SYNTH')"><div class="phone-app-box" style="background:linear-gradient(135deg,#10b981,#7c3aed);">🧬</div><div class="phone-app-label">Синтез</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('GARAGE')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f59e0b,#dc2626);">🔧</div><div class="phone-app-label">Гараж</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('KARMA')"><div class="phone-app-box" style="background:linear-gradient(135deg,#06b6d4,#6366f1);">☯️</div><div class="phone-app-label">Карма</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('BLACKMARKET')"><div class="phone-app-box" style="background:linear-gradient(135deg,#18181b,#991b1b);border:1px solid #ef4444;">🕶️</div><div class="phone-app-label">Чёрный рынок</div></div>
@@ -4617,6 +4674,85 @@ function openPhoneApp(app) {
       </div>`;
     return;
   }
+  if (app === 'SPACE') {
+    const rLvl = career.spaceRocketLvl || 1;
+    const upgCost = Math.round(50000 * Math.pow(2.2, rLvl - 1));
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#020617,#2e1065,#0f172a);border:2px solid #a855f7;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:8px;text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#e9d5ff;">🚀 КОСМОПРОГРАММА DEZ</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:42px;margin:4px 0;">🚀</div>
+        <div style="background:rgba(0,0,0,0.45);border:1px solid #7c3aed;border-radius:10px;padding:8px;font-size:10.5px;">
+          <div>Уровень ракеты: <b style="color:#fde047;">Ур. ${rLvl}</b></div>
+          <div>Экспедиций завершено: <b style="color:#4ade80;">${career.spaceMissionsDone || 0}</b></div>
+          <div style="color:#c4b5fd;margin-top:3px;">Шанс привезти <b>BTC, Карму или миллионы ₽!</b></div>
+        </div>
+        <button class="big-btn" style="padding:8px;background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#e9d5ff;" onclick="launchSpaceMission()">🚀 Запустить ракету (10 000 ₽)</button>
+        <button class="sec-btn" style="padding:6px;font-size:10px;border-color:#fde047;" onclick="upgradeSpaceRocket()">⬆️ Улучшить ракету (${upgCost.toLocaleString('ru-RU')} ₽)</button>
+      </div>`;
+    return;
+  }
+  if (app === 'DAILY') {
+    const today = new Date().toISOString().slice(0, 10);
+    const claimed = (career.lastLoginDate === today);
+    const streak = career.loginStreak || 1;
+    const reward = 2500 * Math.min(streak, 7);
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#451a03,#0f172a);border:2px solid #f59e0b;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:8px;text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fde047;">🎁 ЕЖЕДНЕВНЫЙ БОНУС</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="background:#0f232c;border:1px solid #f59e0b;border-radius:10px;padding:10px;">
+          <div style="font-size:26px;font-weight:900;color:#4ade80;">День ${streak}</div>
+          <div style="font-size:11px;color:#fef08a;margin-top:4px;">Награда сегодня: <b>+${reward.toLocaleString('ru-RU')} ₽</b>${streak >= 7 ? ' + 1 ☯️ Карма!' : ''}</div>
+        </div>
+        <button class="big-btn" style="padding:9px;font-size:11.5px;" onclick="claimDailyStreak()" ${claimed ? 'disabled' : ''}>${claimed ? '✅ Уже получено сегодня' : '💰 Забрать награду'}</button>
+      </div>`;
+    return;
+  }
+  if (app === 'DRIFT') {
+    const pts = Math.floor(career.driftPoints || 0);
+    const best = Math.floor(career.driftBest || 0);
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#431407,#0f172a);border:2px solid #fb923c;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:8px;text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fdba74;">🏎️ ДРИФТ-КЛУБ DEZ</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="background:#0f232c;border:1px solid #ea580c;border-radius:10px;padding:10px;">
+          <div style="font-size:11px;color:#fed7aa;">Очков дрифта:</div>
+          <div style="font-size:26px;font-weight:900;color:#fb923c;">${pts.toLocaleString('ru-RU')}</div>
+          <div style="font-size:10px;color:#94a3b8;margin-top:4px;">Рекорд: <b>${best.toLocaleString('ru-RU')}</b></div>
+        </div>
+        <button class="big-btn" style="padding:8px;background:linear-gradient(135deg,#ea580c,#dc2626);" onclick="exchangeDriftPoints()">💵 Обменять очки (1 очко = 10 ₽)</button>
+      </div>`;
+    return;
+  }
+  if (app === 'SYNTH') {
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#064e3b,#312e81);border:2px solid #34d399;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:8px;text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#6ee7b7;">🧬 ЛАБОРАТОРИЯ СИНТЕЗА</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:10.5px;color:#d1fae5;line-height:1.45;">Объедини ресурсы и энергию Уточки, чтобы создать <b>Квантовый усилитель</b>!</div>
+        <button class="big-btn" style="padding:8px;background:linear-gradient(135deg,#10b981,#7c3aed);" onclick="synthesizeQuantumBoost()">🧬 Синтезировать (+1 ☯️ Карма, 50 000 ₽)</button>
+        <button class="sec-btn" style="padding:7px;font-size:10px;" onclick="synthesizePetElixir()">⚡ Заряд Уточки + Эликсир (15 000 ₽)</button>
+      </div>`;
+    return;
+  }
+  if (app === 'STOCKS') {
+    if (!career.stockHoldings) career.stockHoldings = { DZP: 0, NEFT: 0, TECH: 0 };
+    const stocks = [
+      { sym: 'DZP',  name: '🏢 DEZ-Холдинг', price: 4200, div: 45 },
+      { sym: 'NEFT', name: '🛢️ DEZ-Ойл',     price: 8900, div: 110 },
+      { sym: 'TECH', name: '💻 IT-Технопарк', price: 6400, div: 75 }
+    ];
+    body.innerHTML = `
+      <div style="background:linear-gradient(180deg,#082f49,#0f172a);border:2px solid #2dd4bf;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#5eead4;">📊 ФОНДОВЫЙ РЫНОК (АКЦИИ)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:10px;color:#bae6fd;">Баланс: <b style="color:#4ade80;">${Math.floor(career.money).toLocaleString('ru-RU')} ₽</b></div>
+        ${stocks.map(st => `
+          <div style="background:#0f232c;border:1px solid #0d9488;border-radius:8px;padding:7px;font-size:10px;">
+            <div style="display:flex;justify-content:space-between;"><b>${st.name}</b><b style="color:#fde047;">${st.price.toLocaleString('ru-RU')} ₽</b></div>
+            <div style="color:#99f6e4;margin:3px 0;">У вас: <b>${career.stockHoldings[st.sym]||0} шт.</b> • Дивиденд: <b>+${st.div} ₽</b></div>
+            <button class="big-btn" style="width:100%;padding:4px;font-size:9.5px;" onclick="buyStockShare('${st.sym}',${st.price})">Купить 1 акцию (${st.price.toLocaleString('ru-RU')} ₽)</button>
+          </div>`).join('')}
+        <button class="sec-btn" style="padding:6px;font-size:10px;border-color:#fde047;" onclick="claimStockDividends()">💰 Получить дивиденды</button>
+      </div>`;
+    return;
+  }
   if (app === 'CHAT') {
     if (!state.cityChatLog || state.cityChatLog.length === 0) {
       state.cityChatLog = [
@@ -4709,7 +4845,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v17.0 Final</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v19.0 MEGA</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5584,7 +5720,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '17.0';
+const APP_VERSION = '19.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -5870,6 +6006,122 @@ function saveCityPostcard(filterStr) {
   a.click();
   playSfx('SUCCESS');
   showToast('📸 Открытка сохранена!');
+}
+
+
+function buyStockShare(sym, price) {
+  if (!career.stockHoldings) career.stockHoldings = { DZP: 0, NEFT: 0, TECH: 0 };
+  if (career.money < price) return alert(`Нужно ${price.toLocaleString('ru-RU')} ₽!`);
+  career.money -= price;
+  career.stockHoldings[sym] = (career.stockHoldings[sym] || 0) + 1;
+  playSfx('CASH');
+  showToast(`📊 Куплена акция ${sym} (+1 шт.)`);
+  updateHUD();
+  openPhoneApp('STOCKS');
+}
+
+function claimStockDividends() {
+  if (!career.stockHoldings) return alert('У вас пока нет акций!');
+  const total = (career.stockHoldings.DZP || 0) * 45 + (career.stockHoldings.NEFT || 0) * 110 + (career.stockHoldings.TECH || 0) * 75;
+  if (total <= 0) return alert('Купите хотя бы 1 акцию, чтобы получать дивиденды!');
+  career.money += total;
+  playSfx('CASH');
+  showToast(`💰 Дивиденды начислены: +${total.toLocaleString('ru-RU')} ₽!`);
+  updateHUD();
+}
+
+
+function launchSpaceMission() {
+  if (career.money < 10000) return alert('Для запуска ракеты нужно 10 000 ₽!');
+  career.money -= 10000;
+  career.spaceMissionsDone = (career.spaceMissionsDone || 0) + 1;
+  const rLvl = career.spaceRocketLvl || 1;
+  const r = Math.random();
+  let msg = '';
+  if (r < 0.45) {
+    const win = Math.round((18000 + Math.random() * 28000) * (1 + (rLvl - 1) * 0.35));
+    career.money += win;
+    msg = `🌕 Луна! Доставлен груз: +${win.toLocaleString('ru-RU')} ₽!`;
+  } else if (r < 0.80) {
+    const btc = Math.round((0.08 + Math.random() * 0.18) * rLvl * 1000) / 1000;
+    career.bitcoin = (career.bitcoin || 0) + btc;
+    msg = `🪐 Марс! Найдена крипто-станция: +${btc} BTC!`;
+  } else {
+    career.karma = (career.karma || 0) + 1;
+    career.karmaTotal = (career.karmaTotal || 0) + 1;
+    msg = '🌌 Дальний космос! Найдена +1 ☯️ Карма навсегда!';
+  }
+  playSfx('CASH');
+  showToast(`🚀 ${msg}`);
+  pushCityChat(`🚀 Экспедиция #${career.spaceMissionsDone}: ${msg}`);
+  updateHUD();
+  openPhoneApp('SPACE');
+}
+
+function upgradeSpaceRocket() {
+  const rLvl = career.spaceRocketLvl || 1;
+  const cost = Math.round(50000 * Math.pow(2.2, rLvl - 1));
+  if (career.money < cost) return alert(`Нужно ${cost.toLocaleString('ru-RU')} ₽!`);
+  career.money -= cost;
+  career.spaceRocketLvl = rLvl + 1;
+  playSfx('SUCCESS');
+  showToast(`🚀 Ракета улучшена до Ур. ${career.spaceRocketLvl}!`);
+  updateHUD();
+  openPhoneApp('SPACE');
+}
+
+function claimDailyStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (career.lastLoginDate === today) return alert('Вы уже забрали бонус сегодня!');
+  career.lastLoginDate = today;
+  const streak = career.loginStreak || 1;
+  const reward = 2500 * Math.min(streak, 7);
+  career.money += reward;
+  if (streak >= 7) {
+    career.karma = (career.karma || 0) + 1;
+    career.loginStreak = 1;
+    showToast(`🎁 День 7! Получено +${reward.toLocaleString('ru-RU')} ₽ и +1 ☯️ Карма!`);
+  } else {
+    career.loginStreak = streak + 1;
+    showToast(`🎁 Ежедневный бонус (День ${streak}): +${reward.toLocaleString('ru-RU')} ₽!`);
+  }
+  playSfx('CASH');
+  updateHUD();
+  openPhoneApp('DAILY');
+}
+
+function exchangeDriftPoints() {
+  const pts = Math.floor(career.driftPoints || 0);
+  if (pts <= 0) return alert('Сначала подрифтите на машине (резкий поворот на скорости)!');
+  const cash = pts * 10;
+  career.driftPoints = 0;
+  career.money += cash;
+  playSfx('CASH');
+  showToast(`🏎️ Обменяно ${pts} очков дрифта на +${cash.toLocaleString('ru-RU')} ₽!`);
+  updateHUD();
+  openPhoneApp('DRIFT');
+}
+
+function synthesizeQuantumBoost() {
+  if (career.money < 50000) return alert('Нужно 50 000 ₽!');
+  career.money -= 50000;
+  career.karma = (career.karma || 0) + 1;
+  career.karmaTotal = (career.karmaTotal || 0) + 1;
+  playSfx('SUCCESS');
+  showToast('🧬 Синтез успешен! Получено +1 ☯️ Карма!');
+  updateHUD();
+}
+
+function synthesizePetElixir() {
+  if (career.money < 15000) return alert('Нужно 15 000 ₽!');
+  career.money -= 15000;
+  career.duckEnergy = career.duckMaxEnergy || 100;
+  career.catHunger = 100;
+  career.catMood = 100;
+  player.lives = player.maxLives;
+  playSfx('SUCCESS');
+  showToast('⚡ Полное восстановление Уточки, Кота и здоровья!');
+  updateHUD();
 }
 
 </script>
