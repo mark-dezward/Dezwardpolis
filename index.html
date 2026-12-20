@@ -739,6 +739,7 @@
       <button class="hud-btn" style="border-color:#f97316;background:linear-gradient(135deg,#7c2d12,#431407);color:#fed7aa;" onclick="goToMarsLocation();">🔴 Марс</button>
       <button class="hud-btn" style="border-color:#06b6d4;color:#67e8f9;" onclick="goToIslandDistrict();">🏝️ Остров</button>
       <button class="hud-btn" style="border-color:#eab308;color:#fef08a;" onclick="goToIndustrialDistrict();">🏭 Промзона</button>
+      <button class="hud-btn" style="border-color:#38bdf8;background:linear-gradient(135deg,#0c4a6e,#4c1d95,#831843);color:#fde047;" onclick="openV33Hub('ORBIT')">🌌 ETERNITY v33</button>
       <button class="hud-btn" style="border-color:#facc15;background:linear-gradient(135deg,#4c0519,#312e81);color:#fef08a;" onclick="openPhoneModal();openPhoneApp('TITAN');">🌟💎 TITAN OMEGA</button>
       <button class="hud-btn" onclick="callPolice()">🚓 Полиция</button>
       <button class="hud-btn" onclick="callAmbulance()">🚑 Скорая</button>
@@ -5170,7 +5171,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v31.0</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v33.0</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -6068,7 +6069,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '31.0';
+const APP_VERSION = '33.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -7071,5 +7072,446 @@ function buyOrUpgradeDistrictBiz(id, basePrice) {
 }
 
 </script>
+<style>
+.v33-overlay {
+  position: fixed; inset: 0; z-index: 280;
+  background: rgba(3, 8, 20, 0.86);
+  backdrop-filter: blur(10px);
+  display: none; align-items: center; justify-content: center; padding: 10px;
+}
+.v33-overlay.open { display: flex; }
+.v33-modal {
+  width: 100%; max-width: 680px; max-height: 90dvh; overflow-y: auto;
+  background: linear-gradient(160deg, rgba(10, 22, 46, 0.98), rgba(6, 12, 28, 0.99));
+  border: 2px solid #38bdf8; border-radius: 18px;
+  padding: 14px; color: #f0fdfa;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.85), 0 0 28px rgba(56,189,248,0.22);
+}
+.v33-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border-bottom: 1px solid rgba(56,189,248,0.3); padding-bottom: 8px; margin-bottom: 10px;
+}
+.v33-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.v33-tab {
+  background: rgba(15, 23, 42, 0.9); color: #bae6fd;
+  border: 1px solid #1e40af; border-radius: 9px;
+  padding: 6px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.v33-tab.active {
+  background: linear-gradient(135deg, #0284c7, #7c3aed);
+  border-color: #fde047; color: #fff;
+}
+.v33-card {
+  background: rgba(15, 31, 56, 0.78); border: 1px solid rgba(56,189,248,0.25);
+  border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 11.5px;
+}
+.v33-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px;
+}
+.v33-btn {
+  background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+  border: 1px solid rgba(255,255,255,0.22); border-radius: 9px;
+  padding: 6px 10px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+}
+.v33-btn.gold { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fde047; }
+.v33-btn.green { background: linear-gradient(135deg, #10b981, #059669); }
+.v33-btn.purple { background: linear-gradient(135deg, #9333ea, #db2777); }
+.v33-btn.red { background: linear-gradient(135deg, #dc2626, #991b1b); }
+.v33-dust {
+  position: fixed; inset: 0; pointer-events: none; z-index: 42;
+  background: radial-gradient(circle, rgba(234,88,12,0.16), rgba(120,53,15,0.52));
+  opacity: 0; transition: opacity 0.7s ease;
+}
+.v33-dust.active { opacity: 1; }
+</style>
+
+<div id="v33-dust-layer" class="v33-dust"></div>
+<div id="v33-overlay" class="v33-overlay" onclick="if(event.target===this)closeV33Hub()">
+  <div class="v33-modal" id="v33-modal-body"></div>
+</div>
+
+<script>
+// === DEZWARDPOLIS v33.0 ETERNITY (МЕГА-СБОРКА) ===
+(function initV33State() {
+  const def = {
+    orbitBuilt: false, orbitPanels: 1, orbitGravity: 1, orbitTradeRate: 65,
+    roverSpeedLvl: 1, roverOxygenLvl: 1, roverScannerLvl: 1, roverOxygen: 100,
+    marsDustActive: false, marsDustTimer: 0, meteorCount: 0,
+    megaRacksX: 0, quantumEngineLvl: 0, x99OverclockLvl: 0, terraformLvl: 0,
+    galacticKarma: 0, singularityLvl: 0, auctionWins: 0,
+    colonies: { LUNA: 0, JUPITER: 0, EXONEW: 0 },
+    bots: { autoVault: false, autoCat: false, autoBattery: false, autoChips: false, autoMars: false },
+    v33QuestsClaimed: []
+  };
+  for (const k of Object.keys(def)) {
+    if (career[k] === undefined) career[k] = def[k];
+  }
+  if (!career.materials) career.materials = { scrap: 0, chips: 0, wires: 0, gem: 0, leather: 0 };
+  if (!career.colonies) career.colonies = { LUNA: 0, JUPITER: 0, EXONEW: 0 };
+  if (!career.bots) career.bots = { autoVault: false, autoCat: false, autoBattery: false, autoChips: false, autoMars: false };
+  if (!career.v33QuestsClaimed) career.v33QuestsClaimed = [];
+})();
+
+const V33_PLANETS = [
+  { id: 'LUNA',    name: '🌕 Луна «DEZ-LUNA»',       cost: 15000000,  rubPerTick: 90000,   mPerTick: 180,  btcPerTick: 0.002 },
+  { id: 'JUPITER', name: '🪐 Юпитер «GAS-X»',        cost: 65000000,  rubPerTick: 420000,  mPerTick: 650,  btcPerTick: 0.009 },
+  { id: 'EXONEW',  name: '🌌 Экзопланета «NEW-DEZ»', cost: 250000000, rubPerTick: 1800000, mPerTick: 2400, btcPerTick: 0.035 }
+];
+
+const V33_AUCTION = [
+  { name: '📦 Контейнер Промзоны (+25 микрочипов)', price: 3200000, run: () => { career.materials.chips += 25; } },
+  { name: '🔴 Караван с Марса (+30 000 M₽)',        price: 1800000, run: () => { career.marsCredits = (career.marsCredits || 0) + 30000; } },
+  { name: '☄️ Редкий метеорит (+5 шт. и +15 чипов)', price: 2400000, run: () => { career.meteorCount += 5; career.materials.chips += 15; } },
+  { name: '☯️ Сундук Кармы (+3 Кармы)',              price: 18000000, run: () => { career.karma = (career.karma || 0) + 3; } }
+];
+
+const V33_QUESTS = [
+  { id: 'Q_ORBIT',   title: 'Вывести DEZ-ORBIT на орбиту',        check: () => !!career.orbitBuilt,             rewardRub: 10000000, rewardM: 5000,  rewardKarma: 2 },
+  { id: 'Q_METEOR5', title: 'Найти 5 метеоритов на марсоходе',    check: () => (career.meteorCount || 0) >= 5,rewardRub: 4500000,  rewardM: 8000,  rewardKarma: 1 },
+  { id: 'Q_LUNA',    title: 'Колонизировать Луну «DEZ-LUNA»',     check: () => (career.colonies?.LUNA || 0) >= 1, rewardRub: 25000000, rewardM: 12000, rewardKarma: 3 },
+  { id: 'Q_CRAFT',   title: 'Собрать хотя бы 1 Мега-стойку X',    check: () => (career.megaRacksX || 0) >= 1, rewardRub: 6000000,  rewardM: 3000,  rewardKarma: 1 },
+  { id: 'Q_AUC3',    title: 'Выиграть 3 лота на аукционе',        check: () => (career.auctionWins || 0) >= 3,rewardRub: 12000000, rewardM: 6000,  rewardKarma: 2 }
+];
+
+let v33ActiveTab = 'ORBIT';
+function v33GlobalMult() {
+  const k = 1 + (career.galacticKarma || 0) * 0.5;
+  const s = Math.pow(2, career.singularityLvl || 0);
+  const t = 1 + (career.terraformLvl || 0) * 0.25;
+  return k * s * t;
+}
+function closeV33Hub() {
+  document.getElementById('v33-overlay').classList.remove('open');
+}
+
+function v33BuildOrbit() {
+  if (career.orbitBuilt) return;
+  if (career.money < 25000000) return showToast('❌ Нужно 25 000 000 ₽!');
+  career.money -= 25000000;
+  career.orbitBuilt = true;
+  playSfx('SUCCESS');
+  showToast('🛰️ DEZ-ORBIT выведена на орбиту!');
+  updateHUD(); openV33Hub('ORBIT');
+}
+function v33UpgradeOrbit(kind) {
+  if (!career.orbitBuilt) return;
+  if (kind === 'PANELS') {
+    const cost = Math.round(5000000 * Math.pow(1.45, career.orbitPanels - 1));
+    if (career.money < cost) return showToast(`❌ Нужно ${cost.toLocaleString('ru-RU')} ₽`);
+    career.money -= cost; career.orbitPanels++;
+    showToast(`☀️ Солнечные паруса: Ур. ${career.orbitPanels}`);
+  } else {
+    const cost = Math.round(8000000 * Math.pow(1.5, career.orbitGravity - 1));
+    if (career.money < cost) return showToast(`❌ Нужно ${cost.toLocaleString('ru-RU')} ₽`);
+    career.money -= cost; career.orbitGravity++;
+    career.orbitTradeRate = Math.min(300, 65 + (career.orbitGravity - 1) * 18);
+    showToast(`🌀 Грави-модуль Ур. ${career.orbitGravity} • 1 M₽ = ${career.orbitTradeRate} ₽`);
+  }
+  playSfx('CASH'); updateHUD(); openV33Hub('ORBIT');
+}
+function v33OrbitExchange(mAmt) {
+  if (!career.orbitBuilt) return showToast('❌ Сначала постройте DEZ-ORBIT!');
+  if ((career.marsCredits || 0) < mAmt) return showToast('❌ Недостаточно M₽!');
+  career.marsCredits -= mAmt;
+  const gain = Math.round(mAmt * career.orbitTradeRate * v33GlobalMult());
+  career.money += gain;
+  playSfx('CASH');
+  showToast(`🔄 Обмен: -${mAmt.toLocaleString('ru-RU')} M₽ → +${gain.toLocaleString('ru-RU')} ₽`);
+  updateHUD(); openV33Hub('ORBIT');
+}
+function v33UpgradeRover(part) {
+  const lvl = part === 'SPEED' ? career.roverSpeedLvl : part === 'OXY' ? career.roverOxygenLvl : career.roverScannerLvl;
+  const cost = Math.round(2500 * Math.pow(1.6, lvl - 1));
+  if ((career.marsCredits || 0) < cost) return showToast(`❌ Нужно ${cost.toLocaleString('ru-RU')} M₽`);
+  career.marsCredits -= cost;
+  if (part === 'SPEED') career.roverSpeedLvl++;
+  if (part === 'OXY') { career.roverOxygenLvl++; career.roverOxygen = 100; }
+  if (part === 'SCAN') career.roverScannerLvl++;
+  playSfx('SUCCESS'); showToast('🏎️ Марсоход модернизирован!');
+  updateHUD(); openV33Hub('ORBIT');
+}
+function v33ScanMeteor() {
+  const oxy = Math.max(4, 14 - career.roverOxygenLvl);
+  if ((career.roverOxygen ?? 100) < oxy) return showToast('🫁 Мало кислорода! Заправьте бак.');
+  career.roverOxygen -= oxy;
+  const mult = career.marsDustActive ? 2 : 1;
+  const mGain = Math.round((900 + career.roverScannerLvl * 500) * mult);
+  const cGain = (Math.random() < 0.4 * mult) ? 2 : 1;
+  career.meteorCount++;
+  career.materials.chips += cGain;
+  career.marsCredits = (career.marsCredits || 0) + mGain;
+  playSfx('CASH');
+  showToast(`☄️ Метеорит! +${mGain.toLocaleString('ru-RU')} M₽ и +${cGain} чипов`);
+  updateHUD(); openV33Hub('ORBIT');
+}
+function v33ToggleDust() {
+  career.marsDustActive = !career.marsDustActive;
+  career.marsDustTimer = career.marsDustActive ? 45 : 0;
+  const el = document.getElementById('v33-dust-layer');
+  if (el) el.classList.toggle('active', career.marsDustActive);
+  showToast(career.marsDustActive ? '🌪️ Пылевая буря на Марсе (лут x2)!' : '☀️ Буря закончилась.');
+  openV33Hub('ORBIT');
+}
+function v33UpgradePlanet(id) {
+  const p = V33_PLANETS.find(x => x.id === id);
+  if (!p) return;
+  const lvl = career.colonies[id] || 0;
+  const cost = Math.round(p.cost * Math.pow(1.65, lvl));
+  if (career.money < cost) return showToast(`❌ Нужно ${cost.toLocaleString('ru-RU')} ₽`);
+  career.money -= cost;
+  career.colonies[id] = lvl + 1;
+  playSfx('SUCCESS');
+  showToast(`${p.name}: улучшена до Ур. ${lvl + 1}!`);
+  updateHUD(); openV33Hub('PLANETS');
+}
+function v33Craft(item) {
+  if (item === 'RACK_X') {
+    if (career.materials.chips < 15) return showToast('❌ Нужно 15 микрочипов!');
+    career.materials.chips -= 15;
+    career.megaRacksX++;
+    career.extraFarmSlots = (career.extraFarmSlots || 0) + 30;
+    showToast(`🖥️ Мега-стойка X! Лимит ферм: ${getMaxMiningFarms()}`);
+  } else if (item === 'Q_ENGINE') {
+    const req = 25 + career.quantumEngineLvl * 10;
+    if (career.materials.chips < req) return showToast(`❌ Нужно ${req} чипов!`);
+    career.materials.chips -= req;
+    career.quantumEngineLvl++;
+    career.spaceRocketLvl = (career.spaceRocketLvl || 1) + 1;
+    showToast(`🚀 Квантовый двигатель Ур. ${career.quantumEngineLvl} (Ракета Ур. ${career.spaceRocketLvl})!`);
+  } else if (item === 'X99_OC') {
+    const req = 20 + career.x99OverclockLvl * 12;
+    if (career.materials.chips < req) return showToast(`❌ Нужно ${req} чипов!`);
+    career.materials.chips -= req;
+    career.x99OverclockLvl++;
+    showToast(`⚡ Оверклок марсианских X-99: Ур. ${career.x99OverclockLvl}!`);
+  } else if (item === 'TERRA') {
+    const req = 35 + career.terraformLvl * 15;
+    if (career.materials.chips < req) return showToast(`❌ Нужно ${req} чипов!`);
+    career.materials.chips -= req;
+    career.terraformLvl++;
+    showToast(`🌍 Терраформер Ур. ${career.terraformLvl} (+25% ко всем космическим бонусам)!`);
+  } else if (item === 'BUY_CHIPS') {
+    if (career.money < 1500000) return showToast('❌ Нужно 1 500 000 ₽!');
+    career.money -= 1500000; career.materials.chips += 10;
+    showToast('🏭 Закуплено +10 микрочипов.');
+  }
+  playSfx('SUCCESS'); updateHUD(); openV33Hub('CRAFT');
+}
+function v33ToggleBot(key) {
+  career.bots[key] = !career.bots[key];
+  playSfx('SUCCESS');
+  showToast(`🤖 Бот ${career.bots[key] ? 'ВКЛЮЧЁН' : 'ВЫКЛЮЧЕН'}`);
+  openV33Hub('BOTS');
+}
+function v33CollectAll() {
+  const vaults = getTotalVaultsCash();
+  for (const k of Object.keys(career.businesses)) {
+    const c = Math.floor(career.businesses[k].vault || 0);
+    career.money += c; career.businesses[k].vault -= c;
+  }
+  const bonus = Math.round((300000 + career.orbitPanels * 150000 + career.quantumEngineLvl * 350000) * v33GlobalMult());
+  career.money += bonus;
+  if (career.orbitBuilt) career.marsCredits = (career.marsCredits || 0) + 600 * career.orbitPanels;
+  playSfx('CASH');
+  showToast(`💰 Собраны кассы (${vaults.toLocaleString('ru-RU')} ₽) + бонус Совета ${bonus.toLocaleString('ru-RU')} ₽!`);
+  updateHUD(); openV33Hub('BOARD');
+}
+function v33ClaimGalKarma() {
+  const req = 1000000000 * (career.galacticKarma + 1);
+  if (career.money < req) return showToast(`❌ Нужно ${req.toLocaleString('ru-RU')} ₽!`);
+  career.money -= req; career.galacticKarma++;
+  playSfx('SUCCESS');
+  showToast(`🌌 Галактическая Карма: ${career.galacticKarma} (+${career.galacticKarma * 50}%)!`);
+  updateHUD(); openV33Hub('BOARD');
+}
+function v33ClaimSingularity() {
+  const req = 50000000000 * (career.singularityLvl + 1);
+  if (career.money < req) return showToast(`❌ Нужно ${req.toLocaleString('ru-RU')} ₽!`);
+  career.money -= req; career.singularityLvl++;
+  playSfx('BOOM');
+  showToast(`⚛️ СИНГУЛЯРНОСТЬ Ур. ${career.singularityLvl}! Все доходы v33 x${Math.pow(2, career.singularityLvl)}!`);
+  updateHUD(); openV33Hub('BOARD');
+}
+function v33TriggerGlobalEvent(kind) {
+  if (kind === 'TAX') { career.cityEvent = 'TAX_FREE'; career.cityEventTimer = 90; showToast('🏛️ Налоговые каникулы 0% на 90 сек!'); }
+  if (kind === 'FEST') { career.festivalTimer = 90; showToast('🎉 Праздник города (+50% доход) на 90 сек!'); }
+  if (kind === 'BTC') { career.btcPrice = Math.min(250000, Math.round((career.btcPrice || 65000) * 1.4)); showToast('₿ Биткоин-бум! Цена BTC выросла!'); }
+  playSfx('SUCCESS');
+}
+function v33BuyLot(idx) {
+  const lot = V33_AUCTION[idx];
+  if (!lot || career.money < lot.price) return showToast('❌ Недостаточно средств!');
+  career.money -= lot.price; lot.run(); career.auctionWins++;
+  playSfx('CASH'); showToast(`⚖️ Лот куплен: ${lot.name}`);
+  updateHUD(); openV33Hub('AUCTION');
+}
+function v33ClaimQuest(qid) {
+  const q = V33_QUESTS.find(x => x.id === qid);
+  if (!q || career.v33QuestsClaimed.includes(qid) || !q.check()) return;
+  career.v33QuestsClaimed.push(qid);
+  career.money += q.rewardRub;
+  career.marsCredits = (career.marsCredits || 0) + q.rewardM;
+  career.karma = (career.karma || 0) + q.rewardKarma;
+  playSfx('CASH');
+  showToast(`🏆 Квест выполнен: +${q.rewardRub.toLocaleString('ru-RU')} ₽, +${q.rewardM} M₽, +${q.rewardKarma}☯️`);
+  updateHUD(); openV33Hub('QUESTS');
+}
+
+function openV33Hub(tab) {
+  v33ActiveTab = tab || v33ActiveTab;
+  const tabs = [
+    ['ORBIT', '🛰️ Орбита и Марс'],
+    ['PLANETS', '🪐 Планеты'],
+    ['CRAFT', '💎 Крафт X'],
+    ['BOTS', '🤖 Боты'],
+    ['BOARD', '🏆 Совет и Престиж'],
+    ['AUCTION', '⚖️ Аукцион'],
+    ['QUESTS', '🎯 Мега-квесты']
+  ];
+  let content = '';
+  if (v33ActiveTab === 'ORBIT') {
+    content = `
+      <div class="v33-card">
+        <b>🛰️ Станция «DEZ-ORBIT»</b> — ${career.orbitBuilt ? '<span style="color:#4ade80;">НА ОРБИТЕ</span>' : '<span style="color:#fbbf24;">НЕ ПОСТРОЕНА</span>'}
+        ${!career.orbitBuilt
+          ? `<div style="margin:6px 0;color:#bae6fd;">Пассивный доход на Земле и Марсе + выгодный обмен M₽ → ₽.</div>
+             <button class="v33-btn gold" onclick="v33BuildOrbit()">🚀 Построить DEZ-ORBIT (25 000 000 ₽)</button>`
+          : `<div style="margin:6px 0;">☀️ Паруса: <b>Ур.${career.orbitPanels}</b> • 🌀 Грави-модуль: <b>Ур.${career.orbitGravity}</b> • Курс: <b>1 M₽ = ${career.orbitTradeRate} ₽</b></div>
+             <div style="display:flex;flex-wrap:wrap;gap:6px;">
+               <button class="v33-btn" onclick="v33UpgradeOrbit('PANELS')">+ Паруса</button>
+               <button class="v33-btn" onclick="v33UpgradeOrbit('GRAV')">+ Гравитация</button>
+               <button class="v33-btn green" onclick="v33OrbitExchange(1000)">Обмен 1 000 M₽</button>
+               <button class="v33-btn gold" onclick="v33OrbitExchange(10000)">Обмен 10 000 M₽</button>
+             </div>`}
+      </div>
+      <div class="v33-card">
+        <b>🏎️ Марсоход</b> • 🫁 O₂: <b>${career.roverOxygen ?? 100}%</b> • ☄️ Метеоритов: <b>${career.meteorCount}</b> • 🔴 <b>${Math.floor(career.marsCredits || 0).toLocaleString('ru-RU')} M₽</b>
+        <div style="margin:5px 0;color:#99f6e4;">Колёса: Ур.${career.roverSpeedLvl} • Бак O₂: Ур.${career.roverOxygenLvl} • Сканер: Ур.${career.roverScannerLvl}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          <button class="v33-btn" onclick="v33UpgradeRover('SPEED')">+ Колёса</button>
+          <button class="v33-btn" onclick="v33UpgradeRover('OXY')">+ Кислород</button>
+          <button class="v33-btn" onclick="v33UpgradeRover('SCAN')">+ Сканер</button>
+          <button class="v33-btn gold" onclick="v33ScanMeteor()">☄️ Искать метеорит</button>
+          <button class="v33-btn green" onclick="career.roverOxygen=100;showToast('🫁 O₂ 100%');openV33Hub('ORBIT');">Заправить O₂</button>
+          <button class="v33-btn red" onclick="v33ToggleDust()">${career.marsDustActive ? '☀️ Стоп буря' : '🌪️ Буря (x2 лут)'}</button>
+        </div>
+      </div>`;
+  } else if (v33ActiveTab === 'PLANETS') {
+    content = `<div class="v33-grid">` + V33_PLANETS.map(p => {
+      const lvl = career.colonies[p.id] || 0;
+      const cost = Math.round(p.cost * Math.pow(1.65, lvl));
+      return `<div class="v33-card">
+        <b>${p.name}</b> <span style="color:#fde047;">Ур.${lvl}</span>
+        <div style="margin:5px 0;color:#99f6e4;font-size:10.5px;">+${p.rubPerTick.toLocaleString('ru-RU')} ₽ • +${p.mPerTick} M₽ • +${p.btcPerTick} BTC / 2с</div>
+        <button class="v33-btn purple" onclick="v33UpgradePlanet('${p.id}')">${lvl === 0 ? 'Колонизировать' : 'Улучшить'} (${cost.toLocaleString('ru-RU')} ₽)</button>
+      </div>`;
+    }).join('') + `</div>`;
+  } else if (v33ActiveTab === 'CRAFT') {
+    content = `
+      <div class="v33-card"><b>💾 Микрочипов в наличии: <span style="color:#fde047;">${career.materials.chips}</span></b> • <button class="v33-btn green" onclick="v33Craft('BUY_CHIPS')">+10 чипов (1.5 млн ₽)</button></div>
+      <div class="v33-grid">
+        <div class="v33-card"><b>🖥️ Мега-стойка X (+30 ферм)</b><br>Собрано: ${career.megaRacksX}<br><button class="v33-btn" style="margin-top:6px;" onclick="v33Craft('RACK_X')">15 чипов</button></div>
+        <div class="v33-card"><b>🚀 Квантовый двигатель</b><br>Ур. ${career.quantumEngineLvl} (Ракета Ур.${career.spaceRocketLvl || 1})<br><button class="v33-btn" style="margin-top:6px;" onclick="v33Craft('Q_ENGINE')">${25 + career.quantumEngineLvl * 10} чипов</button></div>
+        <div class="v33-card"><b>⚡ Оверклок марсианских X-99</b><br>Ур. ${career.x99OverclockLvl}<br><button class="v33-btn gold" style="margin-top:6px;" onclick="v33Craft('X99_OC')">${20 + career.x99OverclockLvl * 12} чипов</button></div>
+        <div class="v33-card"><b>🌍 Терраформер (+25% множ.)</b><br>Ур. ${career.terraformLvl}<br><button class="v33-btn purple" style="margin-top:6px;" onclick="v33Craft('TERRA')">${35 + career.terraformLvl * 15} чипов</button></div>
+      </div>`;
+  } else if (v33ActiveTab === 'BOTS') {
+    const bots = [
+      ['autoVault',   '🏦 Авто-сбор всех касс'],
+      ['autoCat',     '🎩 Авто-кормление кота'],
+      ['autoBattery', '🔋 Авто-подзарядка телефона'],
+      ['autoChips',   '💾 Авто-производство +1 чипа / 10с'],
+      ['autoMars',    '☄️ Авто-экспедиции марсохода']
+    ];
+    content = bots.map(([k, lbl]) => `
+      <div class="v33-card" style="display:flex;justify-content:space-between;align-items:center;">
+        <b>${lbl}</b>
+        <button class="v33-btn ${career.bots[k] ? 'green' : 'red'}" onclick="v33ToggleBot('${k}')">${career.bots[k] ? '🟢 ВКЛ' : '⚪ ВЫКЛ'}</button>
+      </div>`).join('');
+  } else if (v33ActiveTab === 'BOARD') {
+    content = `
+      <div class="v33-card">
+        <div>Бизнесы: <b>${Object.keys(career.businesses).length}/${CITY_BUSINESSES.length}</b> • Кассы: <b>${getTotalVaultsCash().toLocaleString('ru-RU')} ₽</b></div>
+        <div style="margin:4px 0;">Общий множитель ETERNITY: <b style="color:#4ade80;">x${v33GlobalMult().toFixed(2)}</b> (Карма: ${career.galacticKarma}, Сингулярность: ${career.singularityLvl}, Терраформер: ${career.terraformLvl})</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+          <button class="v33-btn green" onclick="v33CollectAll()">💰 Собрать всю империю</button>
+          <button class="v33-btn gold" onclick="v33ClaimGalKarma()">🌌 Галактическая Карма (${career.galacticKarma + 1} млрд ₽)</button>
+          <button class="v33-btn purple" onclick="v33ClaimSingularity()">⚛️ Сингулярность x2 (${(career.singularityLvl + 1) * 50} млрд ₽)</button>
+        </div>
+      </div>
+      <div class="v33-card">
+        <b>⚡ Управление событиями города:</b>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+          <button class="v33-btn" onclick="v33TriggerGlobalEvent('TAX')">🏛️ Налоги 0% (90с)</button>
+          <button class="v33-btn" onclick="v33TriggerGlobalEvent('FEST')">🎉 Праздник +50% (90с)</button>
+          <button class="v33-btn gold" onclick="v33TriggerGlobalEvent('BTC')">₿ Биткоин-бум</button>
+        </div>
+      </div>`;
+  } else if (v33ActiveTab === 'AUCTION') {
+    content = `<div class="v33-grid">` + V33_AUCTION.map((l, i) => `
+      <div class="v33-card"><b>${l.name}</b><br><button class="v33-btn gold" style="margin-top:6px;" onclick="v33BuyLot(${i})">${l.price.toLocaleString('ru-RU')} ₽</button></div>`).join('') + `</div>`;
+  } else if (v33ActiveTab === 'QUESTS') {
+    content = V33_QUESTS.map(q => {
+      const done = career.v33QuestsClaimed.includes(q.id);
+      const ready = q.check();
+      return `<div class="v33-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div><b>${q.title}</b><div style="font-size:10px;color:#fde047;">+${q.rewardRub.toLocaleString('ru-RU')} ₽ • +${q.rewardM} M₽ • +${q.rewardKarma}☯️</div></div>
+        <button class="v33-btn ${done ? 'green' : ready ? 'gold' : ''}" onclick="v33ClaimQuest('${q.id}')" ${done || !ready ? 'disabled' : ''}>${done ? '✅' : ready ? 'Забрать' : 'В процессе'}</button>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('v33-modal-body').innerHTML = `
+    <div class="v33-head">
+      <h3 style="margin:0;color:#fde047;">🌌 DEZWARDPOLIS v33.0 ETERNITY</h3>
+      <button class="v33-btn red" onclick="closeV33Hub()">✖</button>
+    </div>
+    <div class="v33-tabs">${tabs.map(([id, lbl]) => `<button class="v33-tab ${v33ActiveTab === id ? 'active' : ''}" onclick="openV33Hub('${id}')">${lbl}</button>`).join('')}</div>
+    ${content}`;
+  document.getElementById('v33-overlay').classList.add('open');
+}
+
+let v33Tick = 0;
+setInterval(() => {
+  if (!state.running || state.paused) return;
+  v33Tick++;
+  const mult = v33GlobalMult();
+  if (career.orbitBuilt) {
+    career.money += Math.round(45000 * career.orbitPanels * mult);
+    career.marsCredits = (career.marsCredits || 0) + 120 * career.orbitPanels;
+  }
+  if (career.x99OverclockLvl > 0) career.money += Math.round(85000 * career.x99OverclockLvl * mult);
+  for (const p of V33_PLANETS) {
+    const lvl = career.colonies[p.id] || 0;
+    if (lvl > 0) {
+      career.money += Math.round(p.rubPerTick * lvl * mult);
+      career.marsCredits = (career.marsCredits || 0) + p.mPerTick * lvl;
+      career.bitcoin = (career.bitcoin || 0) + p.btcPerTick * lvl;
+    }
+  }
+  if (career.bots.autoVault) {
+    for (const k of Object.keys(career.businesses)) {
+      const c = Math.floor(career.businesses[k].vault || 0);
+      if (c > 0) { career.money += c; career.businesses[k].vault -= c; }
+    }
+  }
+  if (career.bots.autoCat) { career.catHunger = 100; career.catMood = 100; }
+  if (career.bots.autoBattery) { career.phoneBattery = 100; }
+  if (career.bots.autoChips && v33Tick % 5 === 0) career.materials.chips += 1;
+  if (career.bots.autoMars && v33Tick % 5 === 0) {
+    career.meteorCount++;
+    career.marsCredits = (career.marsCredits || 0) + 600 + career.roverScannerLvl * 200;
+  }
+  if (career.marsDustActive && career.marsDustTimer > 0) {
+    career.marsDustTimer -= 2;
+    if (career.marsDustTimer <= 0) {
+      career.marsDustActive = false;
+      const el = document.getElementById('v33-dust-layer');
+      if (el) el.classList.remove('active');
+    }
+  }
+}, 2000);
+</script>
+
 </body>
 </html>
