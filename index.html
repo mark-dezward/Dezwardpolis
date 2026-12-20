@@ -699,7 +699,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v30.0</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v31.0</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -737,6 +737,8 @@
       <button class="hud-btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="goToPortDistrict()">⚓ Порт</button>
       <button class="hud-btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="goToPolygonLocation();">🚀 Полигон</button>
       <button class="hud-btn" style="border-color:#f97316;background:linear-gradient(135deg,#7c2d12,#431407);color:#fed7aa;" onclick="goToMarsLocation();">🔴 Марс</button>
+      <button class="hud-btn" style="border-color:#06b6d4;color:#67e8f9;" onclick="goToIslandDistrict();">🏝️ Остров</button>
+      <button class="hud-btn" style="border-color:#eab308;color:#fef08a;" onclick="goToIndustrialDistrict();">🏭 Промзона</button>
       <button class="hud-btn" style="border-color:#facc15;background:linear-gradient(135deg,#4c0519,#312e81);color:#fef08a;" onclick="openPhoneModal();openPhoneApp('TITAN');">🌟💎 TITAN OMEGA</button>
       <button class="hud-btn" onclick="callPolice()">🚓 Полиция</button>
       <button class="hud-btn" onclick="callAmbulance()">🚑 Скорая</button>
@@ -1438,7 +1440,7 @@ const ACHIEVEMENTS_LIST = [
   { id: 'ACH_OM_CAT5',    title: 'Верный компаньон',        desc: 'Докачать Кота в колпаке до 5 уровня',           reward: 35000,  check: () => (career.catLevel || 1) >= 5 },
   { id: 'ACH_OM_RICH10M', title: 'Мультимиллионер',         desc: 'Накопить 10 000 000 ₽ на счёте',                reward: 500000, check: () => career.money >= 10000000 },
   { id: 'ACH_OM_RANK2',   title: 'Легенда OMEGA',           desc: 'Получить бонусный пакет в центре OMEGA',        reward: 100000, check: () => !!career.megaBonusClaimed },
-  // === v30.0: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
+  // === v31.0: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
   { id: 'ACH_TI_PACK',    title: 'Эра TITAN',               desc: 'Активировать стартовый пакет в Центре TITAN',   reward: 250000, check: () => !!career.titanBonusClaimed },
   { id: 'ACH_TI_AFARM',   title: 'Авто-майнер',             desc: 'Включить авто-добычу и разгон ферм TITAN',      reward: 75000,  check: () => !!career.titanAutoFarm },
   { id: 'ACH_TI_AFISH',   title: 'Морской флот',            desc: 'Включить авто-рыбалку в Порту',                 reward: 60000,  check: () => !!career.titanAutoFish },
@@ -1615,7 +1617,7 @@ const career = {
   omegaRank: 1,
   omegaXp: 0,
   megaBonusClaimed: false,
-  // === v30.0 (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
+  // === v31.0 (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
   titanRank: 1,
   titanXp: 0,
   titanBonusClaimed: false,
@@ -1629,11 +1631,11 @@ const career = {
   titanCarGlow: true,
   titanHudBlur: true,
   titanAchievementsClaimed: 0,
-  // === v30.0: ПОЛИГОН / КОСМОДРОМ, ФОНЫ, ШРИФТЫ ===
+  // === v31.0: ПОЛИГОН / КОСМОДРОМ, ФОНЫ, ШРИФТЫ ===
   cosmodromeStage: 0,
   gameFont: 'Segoe UI',
   gameBgStyle: 'DEFAULT',
-  // === v30.0: ПЛАНЕТА МАРС (DEZ-MARS) ===
+  // === v31.0: ПЛАНЕТА МАРС (DEZ-MARS) ===
   marsCredits: 1000,
   marsBusinesses: {},
   marsUnlocked: false,
@@ -2165,7 +2167,8 @@ const MINING_FARM_TYPES = [
   { id: 'RTX3080', name: 'RTX 3080 Ti Farm',  price: 9500,    btcPerSec: 0.0018, icon: '💻', color: '#0284c7' },
   { id: 'RTX4090', name: 'RTX 4090 Cluster',  price: 32000,   btcPerSec: 0.0068, icon: '⚡', color: '#7c3aed' },
   { id: 'ASIC_S19',name: 'ASIC Antminer S19', price: 110000,  btcPerSec: 0.0250, icon: '🧊', color: '#0d9488' },
-  { id: 'QUANTUM', name: 'Quantum Miner X',   price: 450000,  btcPerSec: 0.1200, icon: '🌌', color: '#d97706' }
+  { id: 'QUANTUM', name: 'Quantum Miner X',   price: 450000,  btcPerSec: 0.1200, icon: '🌌', color: '#d97706' },
+  { id: 'MARS_GPU',name: '🔴 Марсианская видеокарта X-99', price: 1850000, btcPerSec: 0.6500, icon: '🔴', color: '#dc2626' }
 ];
 const MAX_MINING_FARMS = 100;
 function getMaxMiningFarms() {
@@ -3128,6 +3131,23 @@ function handlePrimaryAction() {
     addFloatText(player.x, player.y - 26, '⚓ Подойдите к пирсу для рыбалки [E] или к бизнесу!', '#7dd3fc');
     return;
   }
+  if (state.location === 'ISLAND') {
+    if (player.x < 150 && Math.abs(player.y - 385) < 95) {
+      state.location = 'ROAD'; roadCar.x = 653; roadCar.y = 552; roadCar.playerInCar = true; catPet.x = 610; catPet.y = 575; updateAdaptiveLayout(); playSfx('SUCCESS'); return;
+    }
+    openDistrictBizModal('🏝️ ОСТРОВ И ПЛЯЖ', ISLAND_BUSINESSES); return;
+  }
+  if (state.location === 'INDUSTRIAL') {
+    if (player.x < 150 && Math.abs(player.y - 385) < 95) {
+      state.location = 'ROAD'; roadCar.x = 653; roadCar.y = 552; roadCar.playerInCar = true; catPet.x = 610; catPet.y = 575; updateAdaptiveLayout(); playSfx('SUCCESS'); return;
+    }
+    if (dist(player.x, player.y, 605, 538) < 120) {
+      if (!career.materials) career.materials = { scrap: 0, chips: 0, wires: 0, gem: 0, leather: 0 };
+      career.materials.chips += 5;
+      playSfx('SUCCESS'); showToast('💾 Получено +5 микрочипов с завода!'); return;
+    }
+    openDistrictBizModal('🏭 ПРОМЗОНА / ТЕХНОПАРК', IND_BUSINESSES); return;
+  }
   if (state.location === 'MARS') {
     if (player.x < 150 && Math.abs(player.y - 365) < 95) {
       state.location = 'ROAD'; roadCar.x = 653; roadCar.y = 552; roadCar.playerInCar = true;
@@ -3570,7 +3590,7 @@ function updateHUD() {
     else bp.style.display = 'none';
   }
 
-  // === v30.0: Скрыть НИТРО пешком и ОГОНЬ без оружия ===
+  // === v31.0: Скрыть НИТРО пешком и ОГОНЬ без оружия ===
   const _nitroBtn = document.getElementById('btn-nitro-touch');
   if (_nitroBtn) {
     const inCarNow = (state.location === 'ROAD' || state.location === 'GREEN_CITY') && roadCar.playerInCar;
@@ -3618,6 +3638,8 @@ function render() {
   else if (state.location === 'DUMP') drawDumpLocation();
   else if (state.location === 'POLYGON') drawPolygonLocation();
   else if (state.location === 'MARS') drawMarsLocation();
+  else if (state.location === 'ISLAND') drawIslandDistrict();
+  else if (state.location === 'INDUSTRIAL') drawIndustrialDistrict();
   else drawBusinessCenterWithCabinet();
 
   // Рендер спецслужб (Полиция и Скорая с мигалками)
@@ -3980,6 +4002,20 @@ function drawHomeLocation() {
   drawRoomBox(120, 320, 150, 100, '#581c87', '🎮 ИГРОВАЯ ЗОНА');
   // Уютный пустой дом — ваши коты-спутники выбираются в приложении «Кот 🎩»
   // Игрок и кот в колпаке
+  // Марсиане, гуляющие по колонии DEZ-MARS
+  const mNow = performance.now() * 0.001;
+  const martians = [
+    { name: '👽 Зорг',  bx: 310, by: 340, rx: 65, ry: 32, spd: 0.75, col: '#22c55e' },
+    { name: '👽 Крип',  bx: 660, by: 310, rx: 85, ry: 28, spd: 0.65, col: '#4ade80' },
+    { name: '👽 Никс',  bx: 1020,by: 330, rx: 60, ry: 35, spd: 0.9,  col: '#10b981' },
+    { name: '👽 Ксено', bx: 480, by: 610, rx: 90, ry: 18, spd: 0.7,  col: '#34d399' }
+  ];
+  for (const mr of martians) {
+    const mx = mr.bx + Math.sin(mNow * mr.spd) * mr.rx;
+    const my = mr.by + Math.cos(mNow * mr.spd * 0.9) * mr.ry;
+    const mdir = Math.atan2(-Math.sin(mNow * mr.spd * 0.9) * mr.ry, Math.cos(mNow * mr.spd) * mr.rx);
+    drawHuman(mx, my, mdir, mNow * 7, mr.col, mr.name);
+  }
   drawHuman(player.x, player.y, player.dir, player.walkPhase, (OUTFIT_TEXTURES[career.clothesId]||{}).color||'#dc2626', 'Вы');
   drawCatInCap(catPet.x, catPet.y, catPet.phase, catPet.facing);
 }
@@ -5134,7 +5170,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v30.0</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v31.0</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5159,6 +5195,8 @@ function openPhoneApp(app) {
           <button class="big-btn" style="padding:5px;font-size:9.5px;background:#d97706;" onclick="career.money+=50000000;updateHUD();">👑 +50 млн ₽</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="career.bitcoin=(career.bitcoin||0)+1;updateHUD();">₿ +1 BTC</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="career.karma=(career.karma||0)+10;updateHUD();">☯️ +10 Кармы</button>
+          <button class="big-btn" style="padding:5px;font-size:9.5px;background:#c2410c;border-color:#fb923c;" onclick="career.marsCredits=(career.marsCredits||0)+100000;playSfx('CASH');showToast('🔴 +100 000 M₽ (Марс)!');updateHUD();">🔴 +100k M₽</button>
+          <button class="big-btn" style="padding:5px;font-size:9.5px;background:#7c2d12;border-color:#fde047;" onclick="career.marsCredits=(career.marsCredits||0)+10000000;playSfx('CASH');showToast('🔴 +10 млн M₽ (Марс)!');updateHUD();">🔴 +10 млн M₽</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="cheats.turbo=!cheats.turbo;openPhoneApp('CHEATS');">⚡ Турбо: ${cheats.turbo?'ВКЛ':'ВЫКЛ'}</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="if(!career.materials)career.materials={scrap:0,chips:0,wires:0,gem:0,leather:0};for(const k of Object.keys(career.materials))career.materials[k]+=50;showToast('🔩 +50 всех материалов!');">🔩 +50 Материалов</button>
           <button class="sec-btn" style="padding:5px;font-size:9.5px;" onclick="career.duckEnergy=career.duckMaxEnergy||100;career.phoneBattery=100;player.lives=player.maxLives;showToast('❤️ Энергия, жизни и заряд 100%!');">❤️ Макс. статы</button>
@@ -6030,7 +6068,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '30.0';
+const APP_VERSION = '31.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -6624,7 +6662,7 @@ function getBizCardSvg(b) {
 }
 
 
-// === v30.0: ПОЛИГОН И ПОЭТАПНАЯ СТРОЙКА КОСМОДРОМА ===
+// === v31.0: ПОЛИГОН И ПОЭТАПНАЯ СТРОЙКА КОСМОДРОМА ===
 const COSMODROME_STAGES = [
   { stage: 1, name: 'Расчистка полигона',     cost: 15000,  desc: 'Подготовка территории и подъездных путей' },
   { stage: 2, name: 'Стартовый стол',         cost: 40000,  desc: 'Бетонное основание и газоотводный лоток' },
@@ -6739,7 +6777,7 @@ function buildCosmodromeStage(stageNum) {
   openCosmodromeModal();
 }
 
-// === v30.0: СМЕНА ФОНА И ШРИФТА ИГРЫ ===
+// === v31.0: СМЕНА ФОНА И ШРИФТА ИГРЫ ===
 function setGameFont(fontName) {
   career.gameFont = fontName;
   document.body.style.fontFamily = `'${fontName}', 'Segoe UI', Roboto, Arial, sans-serif`;
@@ -6762,7 +6800,7 @@ function setGameBgStyle(styleKey) {
   showToast('🖼️ Фон обновлён: ' + styleKey);
 }
 
-// === v30.0: SVG-КАРТИНКИ ДЛЯ ЗДАНИЙ БИЗНЕСА НА КАРТЕ ===
+// === v31.0: SVG-КАРТИНКИ ДЛЯ ЗДАНИЙ БИЗНЕСА НА КАРТЕ ===
 function drawBizBuildingWithArt(b, owned) {
   drawRoomBox(b.x, b.y, b.w, b.h, b.col, `${b.name} (Ур.${owned.level})`);
   const ico = (b.name || '🏢').split(' ')[0];
@@ -6775,7 +6813,7 @@ function drawBizBuildingWithArt(b, owned) {
 }
 
 
-// === v30.0: Перерисовка иконок телефона в SVG-картинки ===
+// === v31.0: Перерисовка иконок телефона в SVG-картинки ===
 const _origRenderPhoneHome = renderPhoneHome;
 renderPhoneHome = function() {
   _origRenderPhoneHome();
@@ -6799,7 +6837,7 @@ function cheatAllBizMaxLevel() {
 }
 
 
-// === v30.0: ПЛАНЕТА МАРС (DEZ-MARS) И НОВЫЕ РАЙОНЫ ===
+// === v31.0: ПЛАНЕТА МАРС (DEZ-MARS) И НОВЫЕ РАЙОНЫ ===
 const MARS_BUSINESSES = [
   { id: 'M_OXYGEN',  name: '🫧 Кислородный генератор', price: 800,    baseIncome: 2.5,   x: 80,  y: 120, w: 170, h: 86, col: '#0284c7' },
   { id: 'M_HYDRO',   name: '🌱 Гидропонная ферма',     price: 2500,   baseIncome: 7.0,   x: 290, y: 120, w: 170, h: 86, col: '#15803d' },
@@ -6918,6 +6956,118 @@ function exchangeMarsToEarth() {
   showToast('💱 Обменено 1 000 M₽ → +50 000 ₽ на Земле!');
   updateHUD();
   openMarsModal();
+}
+
+
+// === v31.0: ОСТРОВНАЯ / ПЛЯЖНАЯ ЗОНА И ПРОМЗОНА / ТЕХНОПАРК ===
+const ISLAND_BUSINESSES = [
+  { id: 'ISL_AQUA',   name: '🌊 Аквапарк «DEZ-Волна»',     price: 2800000,  baseIncome: 1300,  x: 140, y: 150, w: 180, h: 86, col: '#0284c7' },
+  { id: 'ISL_YACHT',  name: '⛵ Элитный яхт-клуб',         price: 6500000,  baseIncome: 3100,  x: 380, y: 150, w: 180, h: 86, col: '#0f766e' },
+  { id: 'ISL_CASINO', name: '🎰 Казино-отель на воде',     price: 15000000, baseIncome: 7200,  x: 620, y: 150, w: 190, h: 86, col: '#9333ea' },
+  { id: 'ISL_JET',    name: '🚤 Прокат гидроциклов',       price: 1900000,  baseIncome: 880,   x: 870, y: 150, w: 180, h: 86, col: '#06b6d4' }
+];
+
+const IND_BUSINESSES = [
+  { id: 'IND_EV',    name: '⚡ Гигафабрика электрокаров',  price: 12000000, baseIncome: 5800,  x: 240, y: 170, w: 220, h: 92, col: '#ca8a04' },
+  { id: 'IND_CHIPS', name: '💾 Завод микрочипов',          price: 8500000,  baseIncome: 4100,  x: 560, y: 170, w: 220, h: 92, col: '#2563eb' }
+];
+
+function goToIslandDistrict() {
+  state.location = 'ISLAND';
+  roadCar.playerInCar = false;
+  player.x = 160; player.y = 420;
+  catPet.x = 125; catPet.y = 445;
+  closeAllModals(); updateAdaptiveLayout(); playSfx('SUCCESS');
+  showToast('🏝️ Островная / Пляжная зона! Нажмите [E] для покупки бизнесов.');
+}
+
+function goToIndustrialDistrict() {
+  state.location = 'INDUSTRIAL';
+  roadCar.playerInCar = false;
+  player.x = 160; player.y = 420;
+  catPet.x = 125; catPet.y = 445;
+  closeAllModals(); updateAdaptiveLayout(); playSfx('SUCCESS');
+  showToast('🏭 Промзона / Технопарк! Гигафабрика и Завод микрочипов (дают чипы для крафта!).');
+}
+
+function drawIslandDistrict() {
+  const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+  g.addColorStop(0, '#0284c7'); g.addColorStop(0.55, '#06b6d4'); g.addColorStop(1, '#0e7490');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  // Песчаный остров
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.ellipse(680, 380, 560, 270, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 10; ctx.stroke();
+  for (const b of ISLAND_BUSINESSES) {
+    const owned = career.businesses[b.id];
+    if (owned) drawRoomBox(b.x, b.y, b.w, b.h, b.col, `${b.name} (Ур.${owned.level})`);
+    else {
+      ctx.fillStyle = 'rgba(15,23,42,0.5)'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.setLineDash([8,6]); ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4); ctx.setLineDash([]);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px Arial'; ctx.textAlign = 'center';
+      ctx.fillText(b.name, b.x+b.w/2, b.y+b.h/2-4);
+      ctx.fillStyle = '#fde047'; ctx.fillText(`${b.price.toLocaleString('ru-RU')} ₽`, b.x+b.w/2, b.y+b.h/2+11);
+    }
+  }
+  drawRoomBox(34, 340, 110, 90, '#0f766e', '⬅️ В ГОРОД [E]');
+  drawRoomBox(520, 520, 260, 74, '#0369a1', '🏝️ УПРАВЛЯТЬ ОСТРОВОМ [E]');
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center';
+  ctx.fillText('🏝️ ОСТРОВНАЯ / ПЛЯЖНАЯ ЗОНА DEZWARDPOLIS', 680, 52);
+  drawHuman(player.x, player.y, player.dir, player.walkPhase, (OUTFIT_TEXTURES[career.clothesId]||{}).color||'#dc2626', 'Вы');
+  drawCatInCap(catPet.x, catPet.y, catPet.phase, catPet.facing);
+}
+
+function drawIndustrialDistrict() {
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  ctx.fillStyle = '#334155'; ctx.fillRect(80, 90, 1200, 580);
+  ctx.strokeStyle = '#eab308'; ctx.lineWidth = 4; ctx.strokeRect(80, 90, 1200, 580);
+  for (const b of IND_BUSINESSES) {
+    const owned = career.businesses[b.id];
+    if (owned) drawRoomBox(b.x, b.y, b.w, b.h, b.col, `${b.name} (Ур.${owned.level})`);
+    else {
+      ctx.fillStyle = 'rgba(15,23,42,0.55)'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.setLineDash([8,6]); ctx.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4); ctx.setLineDash([]);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+      ctx.fillText(b.name, b.x+b.w/2, b.y+b.h/2-4);
+      ctx.fillStyle = '#fde047'; ctx.fillText(`${b.price.toLocaleString('ru-RU')} ₽`, b.x+b.w/2, b.y+b.h/2+11);
+    }
+  }
+  drawRoomBox(34, 340, 110, 90, '#0f766e', '⬅️ В ГОРОД [E]');
+  drawRoomBox(460, 500, 290, 76, '#b45309', '💾 ПОЛУЧИТЬ МИКРОЧИПЫ (+5) [E]');
+  ctx.fillStyle = '#fde047'; ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center';
+  ctx.fillText('🏭 ПРОМЗОНА / ТЕХНОПАРК DEZWARDPOLIS', 680, 52);
+  drawHuman(player.x, player.y, player.dir, player.walkPhase, (OUTFIT_TEXTURES[career.clothesId]||{}).color||'#dc2626', 'Вы');
+  drawCatInCap(catPet.x, catPet.y, catPet.phase, catPet.facing);
+}
+
+function openDistrictBizModal(title, list) {
+  const body = document.getElementById('phone-body');
+  document.getElementById('phone-screen').classList.remove('hidden');
+  body.innerHTML = `<div style="background:#0f172a;border:2px solid #2dd4bf;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:6px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fde047;">${title}</b><button class="sec-btn" style="padding:2px 7px;" onclick="closeAllModals()">✖</button></div>
+    ${list.map(b => {
+      const owned = career.businesses[b.id];
+      const cost = owned ? Math.round(b.price * Math.pow(1.25, owned.level - 1)) : b.price;
+      return `<div style="background:#1e293b;border:1px solid ${owned?'#22c55e':'#38bdf8'};border-radius:8px;padding:6px;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;">
+        <div><b>${b.name}</b> ${owned?`<span style="color:#4ade80;">Ур.${owned.level}</span>`:''}<br><span style="color:#99f6e4;">+${b.baseIncome.toLocaleString('ru-RU')} ₽/с</span></div>
+        <button class="big-btn" style="padding:4px 7px;font-size:9px;" onclick="buyOrUpgradeDistrictBiz('${b.id}',${b.price})">${owned?'+1':'Купить'} (${cost.toLocaleString('ru-RU')}₽)</button>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function buyOrUpgradeDistrictBiz(id, basePrice) {
+  const owned = career.businesses[id];
+  const cost = owned ? Math.round(basePrice * Math.pow(1.25, owned.level - 1)) : basePrice;
+  if (career.money < cost) return alert(`Нужно ${cost.toLocaleString('ru-RU')} ₽!`);
+  career.money -= cost;
+  if (!owned) career.businesses[id] = { level: 1, vault: 0 };
+  else owned.level++;
+  playSfx('CASH');
+  showToast(`🏗️ Успешно! Уровень объекта: ${career.businesses[id].level}`);
+  updateHUD();
+  if (state.location === 'ISLAND') openDistrictBizModal('🏝️ ОСТРОВ И ПЛЯЖ', ISLAND_BUSINESSES);
+  else openDistrictBizModal('🏭 ПРОМЗОНА / ТЕХНОПАРК', IND_BUSINESSES);
 }
 
 </script>
