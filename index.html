@@ -699,7 +699,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v24.0 GALAXY</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v25.0</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -777,7 +777,7 @@
     <div class="kb-logo-box">
       <span class="kb-badge-k">D</span>
       <span style="font-weight:900; font-size:22px; color:#2dd4bf;">Z</span>
-      <span class="kb-badge-b">P</span><img src="images/logo.svg" alt="DEZWARDPOLIS" style="height:36px;border-radius:8px;">
+      <span class="kb-badge-b">P</span><img src="logo.svg" alt="DEZWARDPOLIS" style="height:36px;border-radius:8px;">
       <div>
         <div style="font-weight:900; font-size:clamp(20px,3vw,28px); letter-spacing:1px; color:#f0fdfa;">DEZWARDPOLIS</div>
         <div style="font-size:11.5px; color:#99f6e4;">31 бизнес • Мэрия и Мэр • Сезоны • Стройка ЖК • Контракты • Полиция и Скорая</div>
@@ -1263,9 +1263,9 @@ function vibrateDevice(pattern) {
   try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
 }
 let screenShakeTimer = 0, screenShakePower = 0;
-function triggerScreenShake(power = 5, duration = 0.22) {
-  screenShakePower = Math.max(screenShakePower, power);
-  screenShakeTimer = Math.max(screenShakeTimer, duration);
+function triggerScreenShake() {
+  screenShakeTimer = 0;
+  screenShakePower = 0;
 }
 function playSfx(type) {
   if (type === 'CASH') vibrateDevice(22);
@@ -1443,7 +1443,7 @@ const ACHIEVEMENTS_LIST = [
   { id: 'ACH_OM_CAT5',    title: 'Верный компаньон',        desc: 'Докачать Кота в колпаке до 5 уровня',           reward: 35000,  check: () => (career.catLevel || 1) >= 5 },
   { id: 'ACH_OM_RICH10M', title: 'Мультимиллионер',         desc: 'Накопить 10 000 000 ₽ на счёте',                reward: 500000, check: () => career.money >= 10000000 },
   { id: 'ACH_OM_RANK2',   title: 'Легенда OMEGA',           desc: 'Получить бонусный пакет в центре OMEGA',        reward: 100000, check: () => !!career.megaBonusClaimed },
-  // === v24.0 GALAXY: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
+  // === v25.0: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
   { id: 'ACH_TI_PACK',    title: 'Эра TITAN',               desc: 'Активировать стартовый пакет в Центре TITAN',   reward: 250000, check: () => !!career.titanBonusClaimed },
   { id: 'ACH_TI_AFARM',   title: 'Авто-майнер',             desc: 'Включить авто-добычу и разгон ферм TITAN',      reward: 75000,  check: () => !!career.titanAutoFarm },
   { id: 'ACH_TI_AFISH',   title: 'Морской флот',            desc: 'Включить авто-рыбалку в Порту',                 reward: 60000,  check: () => !!career.titanAutoFish },
@@ -1620,7 +1620,7 @@ const career = {
   omegaRank: 1,
   omegaXp: 0,
   megaBonusClaimed: false,
-  // === v24.0 GALAXY (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
+  // === v25.0 (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
   titanRank: 1,
   titanXp: 0,
   titanBonusClaimed: false,
@@ -2799,6 +2799,7 @@ function openBusinessModal() {
       card.style.borderColor = owned ? '#14b8a6' : '#1e404d';
       card.innerHTML = `
         <div>
+          <img src="${getBizCardSvg(b)}" alt="" style="width:100%;height:48px;object-fit:cover;border-radius:7px;margin-bottom:5px;display:block;border:1px solid rgba(255,255,255,0.15);">
           <div style="display:flex; justify-content:space-between;">
             <b style="font-size:12.5px;">${b.name}</b>
             <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:${owned?'#0f766e':'#27272a'};">${owned?`Ур. ${owned.level}/100`:'Свободен'}</span>
@@ -2898,7 +2899,6 @@ function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
 
 function fireWeapon() {
   if (!state.running || state.paused) return;
-  if (screenShakeTimer > 0) { screenShakeTimer = Math.max(0, screenShakeTimer - dt); }
   if (weaponSystem.equipped === 'NONE') { addFloatText(player.x, player.y - 24, '🔫 Нет оружия! Купите в Каталоге', '#f87171'); return; }
   if (weaponSystem.ammo <= 0) { addFloatText(player.x, player.y - 24, '🔫 Патроны закончились!', '#fb923c'); return; }
   weaponSystem.ammo--;
@@ -3542,12 +3542,7 @@ function render() {
     viewState.camY += (targetCamY - viewState.camY) * 0.14;
   }
   ctx.scale(viewState.scale, viewState.scale);
-  let _shX = 0, _shY = 0;
-  if (screenShakeTimer > 0) {
-    _shX = (Math.random() - 0.5) * screenShakePower * 2;
-    _shY = (Math.random() - 0.5) * screenShakePower * 2;
-  }
-  ctx.translate(-viewState.camX + _shX, -viewState.camY + _shY);
+  ctx.translate(-viewState.camX, -viewState.camY);
 
   if (state.location === 'GREEN_CITY') drawGreenCityMap();
   else if (state.location === 'ROAD') drawRoadLocation();
@@ -4490,7 +4485,7 @@ function openPhoneApp(app) {
     const lastM = state.lastCasinoMult || 'x0.9';
     body.innerHTML = `
       <div style="background:linear-gradient(180deg,#581c87,#3b0764);border:4px solid #fbbf24;border-radius:16px;padding:8px;color:#fff;text-align:center;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><img src="images/casino_banner.svg" alt="Casino" style="width:100%;max-height:58px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;"><b style="color:#fde047;font-size:12px;">👑 ROYAL CASINO 2.0</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><img src="casino_banner.svg" alt="Casino" style="width:100%;max-height:58px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;"><b style="color:#fde047;font-size:12px;">👑 ROYAL CASINO 2.0</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
         <div style="font-size:10.5px;margin-bottom:4px;">Баланс: <b style="color:#4ade80;">${Math.floor(career.money).toLocaleString('ru-RU')} ₽</b> • Побед: <b style="color:#fde047;">${career.casinoWins||0}</b> / Пораж.: <b style="color:#f87171;">${career.casinoLosses||0}</b></div>
         <div style="background:#2e1065;border:3px solid #d97706;border-radius:10px;padding:5px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
           ${grid.map(s=>`<div style="background:linear-gradient(180deg,#6b21a8,#3b0764);border:1px solid #fbbf24;border-radius:6px;padding:6px 0;font-size:18px;">${s}</div>`).join('')}
@@ -4830,7 +4825,7 @@ function openPhoneApp(app) {
   if (app === 'TITAN') {
     body.innerHTML = `
       <div style="background:linear-gradient(160deg,#020617,#4c0519,#1e1b4b);border:2px solid #f43f5e;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;"><img src="images/galaxy_banner.svg" alt="Galaxy" style="width:100%;max-height:54px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;"><b style="color:#fda4af;font-size:12px;">💎 ЦЕНТР DEZWARDPOLIS GALAXY (300 пунктов)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;"><img src="galaxy_banner.svg" alt="Galaxy" style="width:100%;max-height:54px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;"><b style="color:#fda4af;font-size:12px;">💎 ЦЕНТР DEZWARDPOLIS GALAXY (300 пунктов)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
         <div style="font-size:9.5px;color:#fecdd3;text-align:center;">Ранг TITAN: <b>${career.titanRank||1}</b> • 50 ачивок • 200 улучшений</div>
         <div style="display:flex;flex-direction:column;gap:4px;max-height:310px;overflow-y:auto;font-size:10px;">
           <button class="big-btn" style="padding:6px;justify-content:space-between;background:linear-gradient(135deg,#f43f5e,#9333ea);" onclick="claimTitanPack()" ${career.titanBonusClaimed?'disabled':''}><span>💎 Стартовый пакет TITAN</span><span>${career.titanBonusClaimed?'✅ Получен':'+250к ₽ +3☯️'}</span></button>
@@ -5040,7 +5035,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v24.0 GALAXY</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v25.0</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5915,7 +5910,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '24.0';
+const APP_VERSION = '25.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -6494,6 +6489,15 @@ setInterval(() => {
     career.money += 250 * (career.spaceRocketLvl || 1);
   }
 }, 2000);
+
+
+function getBizCardSvg(b) {
+  const ico = (b.name || '🏢').split(' ')[0];
+  const col = b.col || '#0f766e';
+  const title = (b.name || '').replace(/^[^\s]+\s*/, '').slice(0, 18);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${col}"/><stop offset="100%" stop-color="#071318"/></linearGradient></defs><rect width="240" height="56" rx="8" fill="url(#g)"/><circle cx="205" cy="28" r="22" fill="rgba(255,255,255,0.12)"/><text x="16" y="37" font-size="24">${ico}</text><text x="52" y="34" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#f0fdfa">${title}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 
 </script>
 </body>
