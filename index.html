@@ -699,7 +699,7 @@
 <body>
 <div id="toast-notify"></div>
 <div id="update-banner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:300;background:linear-gradient(135deg,#0f172a,#0f766e);border:2px solid #fde047;border-radius:14px;padding:12px 18px;box-shadow:0 12px 36px rgba(0,0,0,0.9);color:#fff;max-width:92vw;text-align:center;">
-  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v19.0</span>!</div>
+  <div style="font-weight:900;font-size:13.5px;color:#fde047;">🚀 Вышло обновление DEZWARDPOLIS <span id="upd-new-ver">v24.0 GALAXY</span>!</div>
   <div id="upd-new-note" style="font-size:11px;color:#ccfbf1;margin:4px 0 8px;">Новая версия готова к загрузке.</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <button class="big-btn" style="padding:6px 14px;font-size:11.5px;" onclick="saveAndReloadUpdate()">🔄 Сохранить и обновить</button>
@@ -713,7 +713,7 @@
       <div class="hud-pill teal">🏢 Бизнесы: <span id="hud-biz-count">1 / 31</span></div>
       <div class="hud-pill teal">📈 Доход: <span id="hud-biz-income">+0.8 ₽/с</span></div>
       <div class="hud-pill gold">💰 <span id="hud-money">1000 ₽</span></div>
-      <div class="hud-pill">🏆 <span id="hud-ach-count">0/30</span></div>
+      <div class="hud-pill">🏆 <span id="hud-ach-count">0/50</span></div>
       <div class="hud-pill">❤️ <span id="hud-lives">4</span></div>
       <div class="hud-pill">📅 <span id="hud-day">День 1</span></div>
       <div class="hud-pill teal" id="hud-buffs-pill" style="display:none;border-color:#fde047;color:#fde047;"></div>
@@ -736,6 +736,8 @@
       <button class="hud-btn" onclick="goToDumpLocation()">🗑️ Свалка</button>
       <button class="hud-btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="goToPortDistrict()">⚓ Порт</button>
       <button class="hud-btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="openPhoneModal();openPhoneApp('SPACE');">🚀 Космос</button>
+      <button class="hud-btn" style="border-color:#facc15;color:#fef08a;" onclick="openPhoneModal();openPhoneApp('OMEGA');">🌟 OMEGA</button>
+      <button class="hud-btn" style="border-color:#f43f5e;color:#fda4af;" onclick="openPhoneModal();openPhoneApp('TITAN');">💎 TITAN</button>
       <button class="hud-btn" onclick="callPolice()">🚓 Полиция</button>
       <button class="hud-btn" onclick="callAmbulance()">🚑 Скорая</button>
       <button class="hud-btn" style="border-color:#f97316;color:#fdba74;" onclick="callFireDept()">🚒 МЧС</button>
@@ -775,7 +777,7 @@
     <div class="kb-logo-box">
       <span class="kb-badge-k">D</span>
       <span style="font-weight:900; font-size:22px; color:#2dd4bf;">Z</span>
-      <span class="kb-badge-b">P</span>
+      <span class="kb-badge-b">P</span><img src="images/logo.svg" alt="DEZWARDPOLIS" style="height:36px;border-radius:8px;">
       <div>
         <div style="font-weight:900; font-size:clamp(20px,3vw,28px); letter-spacing:1px; color:#f0fdfa;">DEZWARDPOLIS</div>
         <div style="font-size:11.5px; color:#99f6e4;">31 бизнес • Мэрия и Мэр • Сезоны • Стройка ЖК • Контракты • Полиция и Скорая</div>
@@ -1256,7 +1258,21 @@ function getWallPattern(wallId) {
 // Audio
 let audioCtx = null;
 const settings = { sfx: true, voice: true, autoSaveJson: false, realTime: true, realWeather: true, realBattery: true };
+function vibrateDevice(pattern) {
+  if (career.hapticsEnabled === false) return;
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+}
+let screenShakeTimer = 0, screenShakePower = 0;
+function triggerScreenShake(power = 5, duration = 0.22) {
+  screenShakePower = Math.max(screenShakePower, power);
+  screenShakeTimer = Math.max(screenShakeTimer, duration);
+}
 function playSfx(type) {
+  if (type === 'CASH') vibrateDevice(22);
+  else if (type === 'SUCCESS') vibrateDevice([18, 25, 22]);
+  else if (type === 'SIREN') vibrateDevice([40, 40, 40]);
+  else if (type === 'SCAN') vibrateDevice(12);
+  else if (type === 'BOOM') vibrateDevice([80, 30, 120]);
   if (!settings.sfx) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1266,8 +1282,26 @@ function playSfx(type) {
     const gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
     if (type === 'SCAN') { osc.type = 'sine'; osc.frequency.setValueAtTime(1450, now); gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13); osc.start(now); osc.stop(now + 0.13); }
-    else if (type === 'SUCCESS' || type === 'CASH') { osc.type = 'triangle'; osc.frequency.setValueAtTime(620, now); osc.frequency.setValueAtTime(920, now + 0.08); gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24); osc.start(now); osc.stop(now + 0.24); }
+    else if (type === 'CASH') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(780, now);
+      osc.frequency.setValueAtTime(1046, now + 0.06);
+      osc.frequency.setValueAtTime(1318, now + 0.12);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now); osc.stop(now + 0.28);
+    }
+    else if (type === 'SUCCESS') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523, now);
+      osc.frequency.setValueAtTime(659, now + 0.07);
+      osc.frequency.setValueAtTime(784, now + 0.14);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      osc.start(now); osc.stop(now + 0.30);
+    }
     else if (type === 'SIREN') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(880, now + 0.15); osc.frequency.setValueAtTime(660, now + 0.3); gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48); osc.start(now); osc.stop(now + 0.48); }
+    else if (type === 'BOOM') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(32, now + 0.35); gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36); osc.start(now); osc.stop(now + 0.36); }
   } catch (e) {}
 }
 let lastVoiceTime = 0;
@@ -1397,7 +1431,29 @@ const ACHIEVEMENTS_LIST = [
   { id: 'ACH_DUCK_LVL5',  title: 'Золотая уточка',          desc: 'Достичь 5 уровня Уточки-Босса',                 reward: 12000,  check: () => (career.duckLevel || 1) >= 5 },
   { id: 'ACH_CASE_25',    title: 'Азартный коллекционер',   desc: 'Открыть 25 кейсов с призами',                   reward: 40000,  check: () => (career.casesOpened || 0) >= 25 },
   { id: 'ACH_CONTRACT_5', title: 'Исполнитель госзаказов',  desc: 'Выполнить 5 контрактов',                        reward: 18000,  check: () => (career.contractsDoneTotal || 0) >= 5 },
-  { id: 'ACH_FARM_INV',   title: 'Склад видеокарт',         desc: 'Получить ферму в инвентарь ферм из кейса',      reward: 8000,   check: () => (career.farmInventory || []).length >= 1 }
+  { id: 'ACH_FARM_INV',   title: 'Склад видеокарт',         desc: 'Получить ферму в инвентарь ферм из кейса',      reward: 8000,   check: () => (career.farmInventory || []).length >= 1 },
+  // === v22 OMEGA: +10 НОВЫХ ДОСТИЖЕНИЙ ===
+  { id: 'ACH_OM_DRIFT',   title: 'Король заносов',          desc: 'Набрать 100 очков дрифта',                      reward: 15000,  check: () => (career.driftBest || 0) >= 100 },
+  { id: 'ACH_OM_FISH10',  title: 'Морской волк',            desc: 'Поймать 10 рыб в Порту',                        reward: 18000,  check: () => (career.fishCaught || 0) >= 10 },
+  { id: 'ACH_OM_ROD2',    title: 'Спиннинг PRO',            desc: 'Купить удочку 2 уровня или выше',               reward: 25000,  check: () => (career.rodLvl || 0) >= 2 },
+  { id: 'ACH_OM_SPACE1',  title: 'Покоритель орбиты',       desc: 'Запустить 1 космическую экспедицию',            reward: 30000,  check: () => (career.spaceMissionsDone || 0) >= 1 },
+  { id: 'ACH_OM_STOCK1',  title: 'Акула фондового рынка',  desc: 'Купить любую акцию на фондовом рынке',          reward: 12000,  check: () => ((career.stockHoldings?.DZP||0)+(career.stockHoldings?.NEFT||0)+(career.stockHoldings?.TECH||0)) >= 1 },
+  { id: 'ACH_OM_CASINO5', title: 'Везунчик Royal Casino',   desc: 'Одержать 5 побед в казино',                     reward: 22000,  check: () => (career.casinoWins || 0) >= 5 },
+  { id: 'ACH_OM_DUCK10',  title: 'Император уточек',        desc: 'Докачать Уточку-Босса до 10 уровня',            reward: 65000,  check: () => (career.duckLevel || 1) >= 10 },
+  { id: 'ACH_OM_CAT5',    title: 'Верный компаньон',        desc: 'Докачать Кота в колпаке до 5 уровня',           reward: 35000,  check: () => (career.catLevel || 1) >= 5 },
+  { id: 'ACH_OM_RICH10M', title: 'Мультимиллионер',         desc: 'Накопить 10 000 000 ₽ на счёте',                reward: 500000, check: () => career.money >= 10000000 },
+  { id: 'ACH_OM_RANK2',   title: 'Легенда OMEGA',           desc: 'Получить бонусный пакет в центре OMEGA',        reward: 100000, check: () => !!career.megaBonusClaimed },
+  // === v24.0 GALAXY: +10 НОВЫХ ДОСТИЖЕНИЙ (ВСЕГО 50) ===
+  { id: 'ACH_TI_PACK',    title: 'Эра TITAN',               desc: 'Активировать стартовый пакет в Центре TITAN',   reward: 250000, check: () => !!career.titanBonusClaimed },
+  { id: 'ACH_TI_AFARM',   title: 'Авто-майнер',             desc: 'Включить авто-добычу и разгон ферм TITAN',      reward: 75000,  check: () => !!career.titanAutoFarm },
+  { id: 'ACH_TI_AFISH',   title: 'Морской флот',            desc: 'Включить авто-рыбалку в Порту',                 reward: 60000,  check: () => !!career.titanAutoFish },
+  { id: 'ACH_TI_ASPACE',  title: 'Космофлот DEZ',           desc: 'Включить авто-экспедиции в космос',             reward: 120000, check: () => !!career.titanAutoSpace },
+  { id: 'ACH_TI_DDROP',   title: 'Двойная удача',           desc: 'Активировать x2 лут со свалки',                 reward: 45000,  check: () => !!career.titanDoubleDrop },
+  { id: 'ACH_TI_RANK5',   title: 'Ветеран TITAN',           desc: 'Достичь 5-го ранга TITAN',                      reward: 150000, check: () => (career.titanRank || 1) >= 5 },
+  { id: 'ACH_TI_RANK10',  title: 'Повелитель мегаполиса',   desc: 'Достичь 10-го ранга TITAN',                     reward: 500000, check: () => (career.titanRank || 1) >= 10 },
+  { id: 'ACH_TI_RICH50M', title: 'Олигарх 50 млн',          desc: 'Накопить 50 000 000 ₽ на счёте',                reward: 1000000,check: () => career.money >= 50000000 },
+  { id: 'ACH_TI_CAT10',   title: 'Кошачий император',      desc: 'Прокачать Кота в колпаке до 10 уровня',         reward: 90000,  check: () => (career.catLevel || 1) >= 10 },
+  { id: 'ACH_TI_DUCK15',  title: 'Кибер-Утка TITAN',        desc: 'Прокачать Уточку-Босса до 15 уровня',           reward: 180000, check: () => (career.duckLevel || 1) >= 15 }
 ];
 
 // Контракты
@@ -1536,7 +1592,48 @@ const career = {
   spaceRocketLvl: 1,
   spaceMissionsDone: 0,
   ownedYacht: false,
-  cityRating: 100
+  cityRating: 100,
+  // === v20: УДОЧКИ, ЛОДКИ, КАЗИНО 2.0 ===
+  rodLvl: 0,
+  casinoWins: 0,
+  casinoLosses: 0,
+  // === v21 ULTRA: ВИБРАЦИЯ, ЭМБИЕНТ-ЗВУКИ, ГРАФИКА, ЭКРАННАЯ ТРЯСКА ===
+  hapticsEnabled: true,
+  ambientEnabled: true,
+  gfxQuality: 'ULTRA',
+  turboClicks: 0,
+  // === v22 OMEGA: 20 СИСТЕМ / 100 УЛУЧШЕНИЙ ===
+  soundPitch: 1.0,
+  screenVignette: true,
+  neonBoost: true,
+  autoCollectVaults: false,
+  bizEmpireLvl: 1,
+  bizGlobalMult: 1.0,
+  catSuperMode: false,
+  catGiftsClaimed: 0,
+  duckGoldenFever: 0,
+  duckAutoBurst: 0,
+  dumpAutoScan: false,
+  dumpJackpots: 0,
+  farmOverclock: 1.0,
+  farmAutoSell: false,
+  omegaRank: 1,
+  omegaXp: 0,
+  megaBonusClaimed: false,
+  // === v24.0 GALAXY (200 ПУНКТОВ ОБНОВЛЕНИЙ) ===
+  titanRank: 1,
+  titanXp: 0,
+  titanBonusClaimed: false,
+  titanAutoFarm: false,
+  titanAutoFish: false,
+  titanAutoSpace: false,
+  titanShield: false,
+  titanDoubleDrop: false,
+  titanNeonMode: 'CYBER',
+  titanWeatherLock: 'AUTO',
+  titanCarGlow: true,
+  titanHudBlur: true,
+  titanAchievementsClaimed: 0
 };
 const cheats = { turbo: false, unlocked: false };
 
@@ -2215,11 +2312,13 @@ function playCasinoSpin(bet) {
   const mult = Math.random() < 0.15 ? 5 : 2;
   state.lastCasinoMult = win ? ('x' + mult) : 'x0.0';
   if (win) {
+    career.casinoWins = (career.casinoWins || 0) + 1;
     const prize = bet * mult;
     career.money += prize;
     playSfx('CASH');
     alert(`🎰 ПОБЕДА! Множитель x${mult}! Выигрыш: +${prize} ₽`);
   } else {
+    career.casinoLosses = (career.casinoLosses || 0) + 1;
     alert(`🎰 Не повезло! Вы проиграли ${bet} ₽. Попробуйте ещё раз!`);
   }
   updateHUD();
@@ -2799,6 +2898,7 @@ function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
 
 function fireWeapon() {
   if (!state.running || state.paused) return;
+  if (screenShakeTimer > 0) { screenShakeTimer = Math.max(0, screenShakeTimer - dt); }
   if (weaponSystem.equipped === 'NONE') { addFloatText(player.x, player.y - 24, '🔫 Нет оружия! Купите в Каталоге', '#f87171'); return; }
   if (weaponSystem.ammo <= 0) { addFloatText(player.x, player.y - 24, '🔫 Патроны закончились!', '#fb923c'); return; }
   weaponSystem.ammo--;
@@ -2887,6 +2987,7 @@ function handlePrimaryAction() {
     // Стройка ЖК
     if (dist(actorX, actorY, 98, 650) < 88) { openConstructionModal(); return; }
     for (const b of CITY_BUSINESSES) {
+      if (b.district === 'PORT') continue;
       if (dist(actorX, actorY, b.markerX, b.markerY) < 68) {
         const owned = career.businesses[b.id];
         if (!owned) buyOrUpgradeBusiness(b.id);
@@ -2968,15 +3069,44 @@ function handlePrimaryAction() {
       goFishingPort();
       return;
     }
-    // Покачивающиеся яхты у пирсов
-  const yt = performance.now() * 0.002;
-  for (const [yx, yy, col] of [[168, 390, '#f8fafc'], [488, 410, '#38bdf8'], [848, 395, '#fbbf24'], [1168, 415, '#f43f5e']]) {
+    // Маркеры рыбалки на всех 4 пирсах
+  const pulse = Math.sin(performance.now() * 0.006) * 3;
+  for (const px of [168, 488, 848, 1168]) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+    ctx.beginPath(); ctx.arc(px, 342, 22 + pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('🎣 [E]', px, 346);
+  }
+  // Магазин удочек в Порту
+  drawRoomBox(1180, 14, 155, 84, '#b45309', '🎣 МАГАЗИН УДОЧЕК [E]');
+
+  // Лодки, которые плавают по воде
+  const nowSec = performance.now() * 0.001;
+  const boats = [
+    { base: 455, spd: 58, dir: 1, col: '#f8fafc', stripe: '#ef4444' },
+    { base: 545, spd: 46, dir: -1, col: '#38bdf8', stripe: '#fde047' },
+    { base: 645, spd: 68, dir: 1, col: '#fbbf24', stripe: '#0f172a' }
+  ];
+  for (const bt of boats) {
+    const bx = bt.dir > 0
+      ? ((nowSec * bt.spd * 1.4 + bt.base * 3) % (WORLD_W + 120)) - 60
+      : (WORLD_W + 60) - ((nowSec * bt.spd * 1.4 + bt.base * 3) % (WORLD_W + 120));
+    const by = bt.base + Math.sin(nowSec * 2 + bt.base) * 5;
     ctx.save();
-    ctx.translate(yx, yy + Math.sin(yt + yx) * 4);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(4, 6, 30, 12, 0, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(-28, 0); ctx.quadraticCurveTo(0, -14, 30, 0); ctx.quadraticCurveTo(0, 14, -28, 0); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(-8, -5, 16, 10);
+    ctx.translate(bx, by);
+    if (bt.dir < 0) ctx.scale(-1, 1);
+    // След на воде
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
+    ctx.beginPath(); ctx.moveTo(-26, -4); ctx.lineTo(-70, -14); ctx.lineTo(-70, 14); ctx.lineTo(-26, 4); ctx.fill();
+    // Тень
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(4, 6, 32, 12, 0, 0, Math.PI * 2); ctx.fill();
+    // Корпус лодки
+    ctx.fillStyle = bt.col;
+    ctx.beginPath(); ctx.moveTo(-30, -9); ctx.lineTo(14, -11); ctx.lineTo(34, 0); ctx.lineTo(14, 11); ctx.lineTo(-30, 9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = bt.stripe; ctx.fillRect(-18, -7, 22, 14);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-6, -5, 10, 10);
     ctx.restore();
   }
   // Портовые бизнесы на карте
@@ -3100,6 +3230,7 @@ function update(dt) {
     }
   }
   for (const b of CITY_BUSINESSES) {
+    if (b.district === 'PORT') continue;
     const owned = career.businesses[b.id];
     if (owned) {
       const inc = getBusinessIncomePerSec(b);
@@ -3109,7 +3240,7 @@ function update(dt) {
         if (!career.managerEarned) career.managerEarned = {};
         career.managerEarned[activeMgr.id] = (career.managerEarned[activeMgr.id] || 0) + inc * dt;
       }
-      else owned.vault = (owned.vault || 0) + inc * dt;
+      else { if (career.autoCollectVaults) career.money += inc * dt; else owned.vault = (owned.vault || 0) + inc * dt; }
     }
   }
   // Таймер боя питомцев (2 минуты)
@@ -3411,7 +3542,12 @@ function render() {
     viewState.camY += (targetCamY - viewState.camY) * 0.14;
   }
   ctx.scale(viewState.scale, viewState.scale);
-  ctx.translate(-viewState.camX, -viewState.camY);
+  let _shX = 0, _shY = 0;
+  if (screenShakeTimer > 0) {
+    _shX = (Math.random() - 0.5) * screenShakePower * 2;
+    _shY = (Math.random() - 0.5) * screenShakePower * 2;
+  }
+  ctx.translate(-viewState.camX + _shX, -viewState.camY + _shY);
 
   if (state.location === 'GREEN_CITY') drawGreenCityMap();
   else if (state.location === 'ROAD') drawRoadLocation();
@@ -3475,6 +3611,21 @@ function render() {
     }
   }
 
+  // === v22 OMEGA: Кинематографическая виньетка и неон ===
+  if (career.screenVignette !== false) {
+    const vGrad = ctx.createRadialGradient(WORLD_W/2, WORLD_H/2, WORLD_H*0.32, WORLD_W/2, WORLD_H/2, WORLD_W*0.72);
+    vGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    vGrad.addColorStop(1, 'rgba(2,6,23,0.38)');
+    ctx.fillStyle = vGrad;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  }
+  if (career.neonBoost !== false && state.location === 'ROAD') {
+    ctx.fillStyle = 'rgba(20, 184, 166, 0.08)';
+    for (const b of CITY_BUSINESSES) {
+      if (b.district === 'PORT' || !career.businesses[b.id]) continue;
+      ctx.beginPath(); ctx.arc(b.markerX, b.markerY, 32, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   // === Мини-карта в правом нижнем углу (в режиме зума) ===
   ctx.restore();
   if (viewState.isZoomed && (state.location === 'ROAD' || state.location === 'GREEN_CITY')) {
@@ -3938,6 +4089,8 @@ function renderPhoneHome() {
         <div class="phone-app-icon" onclick="openPhoneApp('DAILY')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f59e0b,#ef4444);">🎁</div><div class="phone-app-label">Бонус дня</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('DRIFT')"><div class="phone-app-box" style="background:linear-gradient(135deg,#ea580c,#18181b);border:1px solid #fb923c;">🏎️</div><div class="phone-app-label">Дрифт-клуб</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('SYNTH')"><div class="phone-app-box" style="background:linear-gradient(135deg,#10b981,#7c3aed);">🧬</div><div class="phone-app-label">Синтез</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('OMEGA')"><div class="phone-app-box" style="background:linear-gradient(135deg,#facc15,#ec4899,#6366f1);border:1.5px solid #fff;">🌟</div><div class="phone-app-label">OMEGA</div></div>
+        <div class="phone-app-icon" onclick="openPhoneApp('TITAN')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f43f5e,#9333ea,#06b6d4);border:1.5px solid #fff;">💎</div><div class="phone-app-label">TITAN</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('GARAGE')"><div class="phone-app-box" style="background:linear-gradient(135deg,#f59e0b,#dc2626);">🔧</div><div class="phone-app-label">Гараж</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('KARMA')"><div class="phone-app-box" style="background:linear-gradient(135deg,#06b6d4,#6366f1);">☯️</div><div class="phone-app-label">Карма</div></div>
         <div class="phone-app-icon" onclick="openPhoneApp('BLACKMARKET')"><div class="phone-app-box" style="background:linear-gradient(135deg,#18181b,#991b1b);border:1px solid #ef4444;">🕶️</div><div class="phone-app-label">Чёрный рынок</div></div>
@@ -4337,8 +4490,8 @@ function openPhoneApp(app) {
     const lastM = state.lastCasinoMult || 'x0.9';
     body.innerHTML = `
       <div style="background:linear-gradient(180deg,#581c87,#3b0764);border:4px solid #fbbf24;border-radius:16px;padding:8px;color:#fff;text-align:center;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><b style="color:#fde047;font-size:12px;">👑 ROYAL SLOTS (фото 2)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
-        <div style="font-size:11px;margin-bottom:5px;">Баланс: <b style="color:#4ade80;">${Math.floor(career.money).toLocaleString('ru-RU')} ₽</b></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><img src="images/casino_banner.svg" alt="Casino" style="width:100%;max-height:58px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;"><b style="color:#fde047;font-size:12px;">👑 ROYAL CASINO 2.0</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:10.5px;margin-bottom:4px;">Баланс: <b style="color:#4ade80;">${Math.floor(career.money).toLocaleString('ru-RU')} ₽</b> • Побед: <b style="color:#fde047;">${career.casinoWins||0}</b> / Пораж.: <b style="color:#f87171;">${career.casinoLosses||0}</b></div>
         <div style="background:#2e1065;border:3px solid #d97706;border-radius:10px;padding:5px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
           ${grid.map(s=>`<div style="background:linear-gradient(180deg,#6b21a8,#3b0764);border:1px solid #fbbf24;border-radius:6px;padding:6px 0;font-size:18px;">${s}</div>`).join('')}
         </div>
@@ -4674,6 +4827,46 @@ function openPhoneApp(app) {
       </div>`;
     return;
   }
+  if (app === 'TITAN') {
+    body.innerHTML = `
+      <div style="background:linear-gradient(160deg,#020617,#4c0519,#1e1b4b);border:2px solid #f43f5e;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><img src="images/galaxy_banner.svg" alt="Galaxy" style="width:100%;max-height:54px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;"><b style="color:#fda4af;font-size:12px;">💎 ЦЕНТР DEZWARDPOLIS GALAXY (300 пунктов)</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:9.5px;color:#fecdd3;text-align:center;">Ранг TITAN: <b>${career.titanRank||1}</b> • 50 ачивок • 200 улучшений</div>
+        <div style="display:flex;flex-direction:column;gap:4px;max-height:310px;overflow-y:auto;font-size:10px;">
+          <button class="big-btn" style="padding:6px;justify-content:space-between;background:linear-gradient(135deg,#f43f5e,#9333ea);" onclick="claimTitanPack()" ${career.titanBonusClaimed?'disabled':''}><span>💎 Стартовый пакет TITAN</span><span>${career.titanBonusClaimed?'✅ Получен':'+250к ₽ +3☯️'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.titanAutoFarm=!career.titanAutoFarm;showToast('⛏️ Авто-майнинг TITAN: '+(career.titanAutoFarm?'ВКЛ':'ВЫКЛ'));checkAchievements();openPhoneApp('TITAN');"><span>⛏️ Авто-майнинг и бонус BTC</span><span>${career.titanAutoFarm?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.titanAutoFish=!career.titanAutoFish;showToast('🎣 Авто-рыбалка в Порту: '+(career.titanAutoFish?'ВКЛ':'ВЫКЛ'));checkAchievements();openPhoneApp('TITAN');"><span>🎣 Авто-рыбалка в Порту</span><span>${career.titanAutoFish?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.titanAutoSpace=!career.titanAutoSpace;showToast('🚀 Авто-космос: '+(career.titanAutoSpace?'ВКЛ':'ВЫКЛ'));checkAchievements();openPhoneApp('TITAN');"><span>🚀 Авто-космос экспедиции</span><span>${career.titanAutoSpace?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.titanDoubleDrop=!career.titanDoubleDrop;showToast('🗑️ x2 лут свалки: '+(career.titanDoubleDrop?'ВКЛ':'ВЫКЛ'));checkAchievements();openPhoneApp('TITAN');"><span>🗑️ Двойной лут со свалки</span><span>${career.titanDoubleDrop?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.titanCarGlow=!career.titanCarGlow;showToast('✨ Неон под авто: '+(career.titanCarGlow?'ВКЛ':'ВЫКЛ'));openPhoneApp('TITAN');"><span>✨ Неоновая подсветка авто</span><span>${career.titanCarGlow!==false?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="big-btn" style="padding:5px;justify-content:space-between;" onclick="upgradeTitanRank()"><span>🏆 Повысить ранг TITAN (→ ${((career.titanRank||1)+1)})</span><span>${((career.titanRank||1)*50000).toLocaleString('ru-RU')} ₽</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="playSfx('BOOM');triggerScreenShake(9,0.4);showToast('💎 TITAN-удар: звук + вибро + shake!');"><span>🔊 TITAN-тест SFX/Вибро/Shake</span><span>▶</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="closeAllModals();openAchievementsModal()"><span>🏆 Открыть все 50 достижений</span><span>→</span></button>
+        </div>
+      </div>`;
+    return;
+  }
+  if (app === 'OMEGA') {
+    body.innerHTML = `
+      <div style="background:linear-gradient(160deg,#0f172a,#312e81,#4c0519);border:2px solid #facc15;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fde047;font-size:12px;">🌟 ЦЕНТР DEZWARDPOLIS OMEGA</b><button class="sec-btn" style="padding:2px 7px;" onclick="renderPhoneHome()">←</button></div>
+        <div style="font-size:9.5px;color:#fef08a;text-align:center;">20 модулей • 100 улучшений • 40 ачивок</div>
+        <div style="display:flex;flex-direction:column;gap:4px;max-height:310px;overflow-y:auto;font-size:10px;">
+          <button class="big-btn" style="padding:6px;justify-content:space-between;" onclick="claimOmegaPack()" ${career.megaBonusClaimed?'disabled':''}><span>🎁 Стартовый пакет OMEGA</span><span>${career.megaBonusClaimed?'✅ Получен':'+100к ₽ +2☯️'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.autoCollectVaults=!career.autoCollectVaults;showToast('🏦 Авто-сбор касс: '+(career.autoCollectVaults?'ВКЛ':'ВЫКЛ'));openPhoneApp('OMEGA');"><span>🏦 Авто-сбор всех касс</span><span>${career.autoCollectVaults?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.screenVignette=!career.screenVignette;showToast('🎬 Виньетка: '+(career.screenVignette?'ВКЛ':'ВЫКЛ'));openPhoneApp('OMEGA');"><span>🎬 Кино-виньетка экрана</span><span>${career.screenVignette!==false?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.neonBoost=!career.neonBoost;showToast('✨ Неон-подсветка: '+(career.neonBoost?'ВКЛ':'ВЫКЛ'));openPhoneApp('OMEGA');"><span>✨ Неоновая подсветка города</span><span>${career.neonBoost!==false?'🟢 ВКЛ':'⚪ ВЫКЛ'}</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="upgradeFarmOverclock()"><span>⚡ Разгон ферм (x${(career.farmOverclock||1).toFixed(1)})</span><span>25 000 ₽</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="triggerDuckGoldenFever()"><span>🦆 Золотая лихорадка Уточки</span><span>10 000 ₽</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="catGiveSuperGift()"><span>🎩 Подарок от Кота-Магната</span><span>Бесплатно</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="upgradeBizEmpireGlobal()"><span>🏢 Империя бизнесов (x${(career.bizGlobalMult||1).toFixed(1)})</span><span>40 000 ₽</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="DUMP_PILES.forEach(p=>p.cooldown=0);playSfx('SUCCESS');showToast('🗑️ Все 13 куч свалки мгновенно обновлены!');"><span>🗑️ Мгновенный сброс свалки</span><span>OK</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="career.cityEvent='TAX_FREE';career.cityEventTimer=60;playSfx('SUCCESS');showToast('🏛️ Налоговые каникулы 0% на 60 сек!');"><span>🏛️ Налоговые каникулы (60с)</span><span>OK</span></button>
+          <button class="sec-btn" style="padding:5px;justify-content:space-between;" onclick="playSfx('BOOM');triggerScreenShake(7,0.3);showToast('🔊 Тест вибрации, SFX и тряски камеры!');"><span>🔊 Тест SFX + Вибро + Shake</span><span>▶</span></button>
+        </div>
+      </div>`;
+    return;
+  }
   if (app === 'SPACE') {
     const rLvl = career.spaceRocketLvl || 1;
     const upgCost = Math.round(50000 * Math.pow(2.2, rLvl - 1));
@@ -4819,6 +5012,8 @@ function openPhoneApp(app) {
           <label style="display:flex;justify-content:space-between;align-items:center;"><span>🕒 Реальное время</span><input type="checkbox" ${settings.realTime?'checked':''} onchange="settings.realTime=this.checked;document.getElementById('set-real-time').checked=this.checked;"></label>
           <label style="display:flex;justify-content:space-between;align-items:center;"><span>🌤️ Реальная погода</span><input type="checkbox" ${settings.realWeather?'checked':''} onchange="settings.realWeather=this.checked;document.getElementById('set-real-weather').checked=this.checked;if(this.checked)syncRealWeather(true);"></label>
           <label style="display:flex;justify-content:space-between;align-items:center;"><span>🔋 Реал. батарея</span><input type="checkbox" ${settings.realBattery?'checked':''} onchange="settings.realBattery=this.checked;const e=document.getElementById('set-real-battery');if(e)e.checked=this.checked;"></label>
+          <label style="display:flex;justify-content:space-between;align-items:center;"><span>📳 Вибрация (Haptics)</span><input type="checkbox" ${career.hapticsEnabled!==false?'checked':''} onchange="career.hapticsEnabled=this.checked;if(this.checked)vibrateDevice(30);"></label>
+          <label style="display:flex;justify-content:space-between;align-items:center;"><span>🌊 Фоновые звуки (Эмбиент)</span><input type="checkbox" ${career.ambientEnabled!==false?'checked':''} onchange="career.ambientEnabled=this.checked;toggleAmbientEngine(this.checked);"></label>
           <div style="font-size:9px;color:#94a3b8;">Battery API: ${batInfo}</div>
         </div>
         <button class="sec-btn" style="padding:6px;font-size:10px;" onclick="openPhoneApp('THEMES')">🎨 Сменить обои телефона</button>
@@ -4845,7 +5040,7 @@ function openPhoneApp(app) {
         <div style="background:rgba(0,0,0,0.4);border:1px solid #14b8a6;border-radius:10px;padding:9px;font-size:11px;line-height:1.6;">
           <div style="color:#99f6e4;font-size:10px;">Создатель и разработчик игры:</div>
           <div style="font-size:16px;font-weight:900;color:#fde047;margin:2px 0;">Mark_Dezward</div>
-          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v19.0 MEGA</b></div>
+          <div style="color:#cbd5e1;font-size:10px;">Версия сборки: <b>v24.0 GALAXY</b></div>
         </div>
         <div style="background:#0f232c;border:1px solid #1e404d;border-radius:10px;padding:8px;font-size:10px;text-align:left;line-height:1.6;">
           <div>• Бизнесы в городе: <b>${CITY_BUSINESSES.length} шт.</b></div>
@@ -5674,7 +5869,7 @@ function playCasinoAllIn() {
   career.money = 0;
   if (Math.random() < 0.45) {
     career.money = bal * 2;
-    playSfx('CASH');
+    playSfx('BOOM'); triggerScreenShake(8, 0.35);
     showToast(`🔥 ВА-БАНК ПОБЕДА! Баланс удвоен: ${career.money.toLocaleString('ru-RU')} ₽!`);
     alert(`🔥 НЕВЕРОЯТНО! ВА-БАНК ПОБЕДА!\nВы выиграли: ${(bal*2).toLocaleString('ru-RU')} ₽!`);
   } else {
@@ -5720,7 +5915,7 @@ setInterval(() => {
 }, 1000);
 
 
-const APP_VERSION = '19.0';
+const APP_VERSION = '24.0';
 
 function checkForUpdates() {
   if (location.protocol === 'file:') return;
@@ -5848,10 +6043,11 @@ function goFishingPort() {
   career.fishCaught = (career.fishCaught || 0) + 1;
   const r = Math.random();
   let msg = '';
+  const rodBonus = 1 + (career.rodLvl || 0) * 0.55;
   if (r < 0.55) {
-    const val = 800 + Math.floor(Math.random() * 1400);
+    const val = Math.round((800 + Math.random() * 1400) * rodBonus);
     career.money += val;
-    msg = `🐟 Поймана рыба! Продана за +${val.toLocaleString('ru-RU')} ₽`;
+    msg = `🐟 Поймана рыба! (Удочка Ур.${career.rodLvl||0}) Продана за +${val.toLocaleString('ru-RU')} ₽`;
   } else if (r < 0.85) {
     if (!career.materials) career.materials = { scrap: 0, chips: 0, wires: 0, gem: 0, leather: 0 };
     career.materials.scrap += 2; career.materials.gem += 1;
@@ -6123,6 +6319,181 @@ function synthesizePetElixir() {
   showToast('⚡ Полное восстановление Уточки, Кота и здоровья!');
   updateHUD();
 }
+
+
+const FISHING_RODS = [
+  { lvl: 0, name: 'Бамбуковая удочка', price: 0,      bonus: 'Базовый улов (x1.0)' },
+  { lvl: 1, name: 'Углепластиковый спиннинг', price: 4500,   bonus: 'Улов x1.55' },
+  { lvl: 2, name: 'Морской троллинг PRO',     price: 16000,  bonus: 'Улов x2.10' },
+  { lvl: 3, name: 'Золотая удочка Капитана',  price: 48000,  bonus: 'Улов x2.65' },
+  { lvl: 4, name: 'Квантовая удочка DEZ',     price: 120000, bonus: 'Улов x3.20' }
+];
+
+function openRodShopModal() {
+  const cur = career.rodLvl || 0;
+  const body = document.getElementById('phone-body');
+  document.getElementById('phone-screen').classList.remove('hidden');
+  body.innerHTML = `
+    <div style="background:linear-gradient(180deg,#451a03,#0f172a);border:2px solid #f59e0b;border-radius:14px;padding:10px;color:#fff;display:flex;flex-direction:column;gap:7px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fde047;">🎣 МАГАЗИН УДОЧЕК (ПОРТ)</b><button class="sec-btn" style="padding:2px 7px;" onclick="closeAllModals()">✖</button></div>
+      <div style="font-size:10px;color:#fef08a;">Баланс: <b style="color:#4ade80;">${Math.floor(career.money).toLocaleString('ru-RU')} ₽</b> • Поймано рыб: <b>${career.fishCaught||0}</b></div>
+      ${FISHING_RODS.map(r => `
+        <div style="background:#0f232c;border:1px solid ${cur>=r.lvl?'#22c55e':'#d97706'};border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;font-size:10px;">
+          <div><b>${r.name}</b><br><span style="color:#99f6e4;">${r.bonus}</span></div>
+          <button class="big-btn" style="padding:4px 8px;font-size:9.5px;" onclick="buyFishingRod(${r.lvl},${r.price})" ${cur>=r.lvl?'disabled':''}>${cur>=r.lvl?'✅ Куплено':r.price.toLocaleString('ru-RU')+' ₽'}</button>
+        </div>`).join('')}
+    </div>`;
+}
+
+function buyFishingRod(lvl, price) {
+  if ((career.rodLvl || 0) >= lvl) return;
+  if (career.money < price) return alert(`Нужно ${price.toLocaleString('ru-RU')} ₽!`);
+  career.money -= price;
+  career.rodLvl = lvl;
+  playSfx('SUCCESS');
+  showToast(`🎣 Куплена новая удочка (Ур. ${lvl})! Улов увеличен.`);
+  updateHUD();
+  openRodShopModal();
+}
+
+
+let ambientNode = null, ambientGain = null;
+function toggleAmbientEngine(enable) {
+  try {
+    if (!enable) {
+      if (ambientGain) ambientGain.gain.value = 0;
+      return;
+    }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!ambientNode) {
+      const bufferSize = 2 * audioCtx.sampleRate;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = output[i];
+        output[i] *= 0.8;
+      }
+      ambientNode = audioCtx.createBufferSource();
+      ambientNode.buffer = noiseBuffer;
+      ambientNode.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 280;
+      ambientGain = audioCtx.createGain();
+      ambientGain.gain.value = 0.06;
+      ambientNode.connect(filter);
+      filter.connect(ambientGain);
+      ambientGain.connect(audioCtx.destination);
+      ambientNode.start(0);
+    } else if (ambientGain) {
+      ambientGain.gain.value = 0.06;
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('pointerdown', () => {
+  if (career.ambientEnabled !== false && !ambientNode) toggleAmbientEngine(true);
+}, { once: true });
+
+
+function claimOmegaPack() {
+  if (career.megaBonusClaimed) return alert('Стартовый пакет уже получен!');
+  career.megaBonusClaimed = true;
+  career.money += 100000;
+  career.karma = (career.karma || 0) + 2;
+  career.karmaTotal = (career.karmaTotal || 0) + 2;
+  career.bitcoin = (career.bitcoin || 0) + 0.1;
+  playSfx('BOOM'); triggerScreenShake(8, 0.35);
+  showToast('🌟 ПАКЕТ OMEGA ПОЛУЧЕН: +100 000 ₽, +0.1 BTC и +2 ☯️ Кармы!');
+  checkAchievements(); updateHUD(); openPhoneApp('OMEGA');
+}
+
+function upgradeFarmOverclock() {
+  if (career.money < 25000) return alert('Нужно 25 000 ₽!');
+  career.money -= 25000;
+  career.farmOverclock = Math.round(((career.farmOverclock || 1.0) + 0.3) * 10) / 10;
+  career.farmMultLvl = (career.farmMultLvl || 1) + 1;
+  playSfx('SUCCESS');
+  showToast(`⚡ Фермы разогнаны до x${career.farmOverclock}!`);
+  updateHUD(); openPhoneApp('OMEGA');
+}
+
+function triggerDuckGoldenFever() {
+  if (career.money < 10000) return alert('Нужно 10 000 ₽!');
+  career.money -= 10000;
+  career.duckEnergy = career.duckMaxEnergy || 100;
+  career.duckCritChance = Math.min(0.65, (career.duckCritChance || 0.08) + 0.05);
+  career.clickerMult = (career.clickerMult || 1) + 1;
+  playSfx('BOOM'); triggerScreenShake(5, 0.25);
+  showToast('🦆 ЗОЛОТАЯ ЛИХОРАДКА! +1 к множителю кликера и +5% крит!');
+  updateHUD(); openPhoneApp('OMEGA');
+}
+
+function catGiveSuperGift() {
+  if ((career.catGiftsClaimed || 0) >= 3) return alert('Кот уже выдал все 3 подарка в этой сессии!');
+  career.catGiftsClaimed = (career.catGiftsClaimed || 0) + 1;
+  const gift = 5000 * career.catGiftsClaimed;
+  career.money += gift;
+  career.catHunger = 100;
+  career.catMood = 100;
+  playSfx('CASH');
+  showToast(`🎩 Кот-Магнат подарил вам +${gift.toLocaleString('ru-RU')} ₽!`);
+  updateHUD(); openPhoneApp('OMEGA');
+}
+
+function upgradeBizEmpireGlobal() {
+  if (career.money < 40000) return alert('Нужно 40 000 ₽!');
+  career.money -= 40000;
+  career.bizGlobalMult = Math.round(((career.bizGlobalMult || 1.0) + 0.2) * 10) / 10;
+  career.festivalTimer = 60;
+  playSfx('SUCCESS');
+  showToast(`🏢 Империя усилена! x${career.bizGlobalMult} и Праздник города на 60 сек!`);
+  updateHUD(); openPhoneApp('OMEGA');
+}
+
+
+function claimTitanPack() {
+  if (career.titanBonusClaimed) return alert('Пакет TITAN уже получен!');
+  career.titanBonusClaimed = true;
+  career.money += 250000;
+  career.karma = (career.karma || 0) + 3;
+  career.karmaTotal = (career.karmaTotal || 0) + 3;
+  career.bitcoin = (career.bitcoin || 0) + 0.25;
+  playSfx('BOOM'); triggerScreenShake(10, 0.4);
+  showToast('💎 ПАКЕТ TITAN ПОЛУЧЕН: +250 000 ₽, +0.25 BTC и +3 ☯️ Кармы!');
+  checkAchievements(); updateHUD(); openPhoneApp('TITAN');
+}
+
+function upgradeTitanRank() {
+  const r = career.titanRank || 1;
+  const cost = r * 50000;
+  if (career.money < cost) return alert(`Нужно ${cost.toLocaleString('ru-RU')} ₽!`);
+  career.money -= cost;
+  career.titanRank = r + 1;
+  career.bizGlobalMult = Math.round(((career.bizGlobalMult || 1.0) + 0.15) * 10) / 10;
+  playSfx('SUCCESS');
+  showToast(`💎 Ранг TITAN повышен до ${career.titanRank}! Доход бизнесов x${career.bizGlobalMult}`);
+  checkAchievements(); updateHUD(); openPhoneApp('TITAN');
+}
+
+setInterval(() => {
+  if (!state.running || state.paused) return;
+  if (career.titanAutoFarm) {
+    career.bitcoin = (career.bitcoin || 0) + 0.002 * (career.titanRank || 1);
+  }
+  if (career.titanAutoFish) {
+    const val = Math.round(120 * (1 + (career.rodLvl || 0) * 0.4));
+    career.money += val;
+    career.fishCaught = (career.fishCaught || 0) + 1;
+  }
+  if (career.titanAutoSpace) {
+    career.money += 250 * (career.spaceRocketLvl || 1);
+  }
+}, 2000);
 
 </script>
 </body>
